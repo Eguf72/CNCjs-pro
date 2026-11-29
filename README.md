@@ -26,11 +26,6 @@ Ein vollautomatischer CAM-Programmeditor mit graphischer SVG-Vorschau, Parameter
 
 Ein riesiges Dankeschön an das **[CNCjs Team](https://cncjs.com)** für ihre herausragende, offene und community-getriebene Arbeitsweise! Die Idee von cncjs (Open Source, modular, leichtgewichtig) ist der Grundstein, auf dem wir hier ein modernes Pendant-UI bauen. Vielen Dank für euren Mut an Open Source – ihr habt uns die Freiheit gegeben, das Projekt so wie wir es wollen zu gestalten!
 
-<div align="center">
-  <img src="pendant/public/siemens-sinutrain-section-functions-article-2-picture.jpg" alt="SINUMERIK Interface Inspiration" width="800">
-  <em>Bild: Inspirationsquelle für das moderne Pendant-UI Design</em>
-</div>
-
 ---
 
 ## ✨ Besondere Features
@@ -38,8 +33,8 @@ Ein riesiges Dankeschön an das **[CNCjs Team](https://cncjs.com)** für ihre he
 ### 🔧 Pendant-Bedienung (Touchscreen / Tablet)
 
 <div align="center">
-  <img src="pendant/public/CNCjs-PRO_Oberfläche.jpg" alt="CNCjs PRO Oberfläche" width="800">
-  <em>Reference Design: Siemens-SINUMERIK Styling</em>
+  <img src="pendant/public/siemens-sinutrain-section-functions-article-2-picture.jpg" alt="SINUMERIK Interface Inspiration" width="600">
+  <em>Bild: Inspirationsquelle für das moderne Pendant-UI Design</em>
 </div>
 
 - **Topbar** mit Modus-Chip (AUTO/EINZEL), Marke, Status, Port und Datum/Uhrzeit
@@ -55,11 +50,6 @@ Ein riesiges Dankeschön an das **[CNCjs Team](https://cncjs.com)** für ihre he
   - 12 Piktogramm-Typen (Schaftfräser, Kugelfräser, Bohrer, Gewindefräser usw.)
   - Typ-Auswahl über Piktogramm-Picker
   - Tastaturnavigation und Pfeiltasten für schnelle Bearbeitung
-
-<div align="center">
-  <img src="MDMImage.png" alt="Werkzeugliste Mockup" width="800">
-  <em>Werkzeugverwaltung mit Inline-Bearbeitung</em>
-</div>
 
 ### 🌡️ Kühlung & Overrides
 
@@ -159,8 +149,8 @@ CNCjs-pro/
 ### 📍 Positionsanzeige
 
 <div align="center">
-  <img src="MDMImage2.png" alt="Positionsanzeige DRO" width="800">
-  <em>Präzise Positionsanzeige mit MKS (Maschenkoordinaten) und WKS (Werkzeugkoordinaten)</em>
+  <img src="kreistasche-1.jpg" alt="Parameter-Eingabe Kreistasche" width="600">
+  <em>Beispiel für Parameter-Eingabe im Siemens-SINUMERIK Stil</em>
 </div>
 
 - **Maschinenposition** (MKS): Aktuelle Koordinaten des Werkzeugspitzen-Zentrums
@@ -169,31 +159,16 @@ CNCjs-pro/
 
 ### 🎮 JOG-Panel (eingebettet rechts neben GCodeView)
 
-<div align="center">
-  <img src="MDMImage3.png" alt="JOG Panel" width="800">
-  <em>Intuitives D-Pad für Positionssteuerung</em>
-</div>
-
 - D‑Pad mit Schrittweitenwahl, Feedrate und Spindelüberlagertung in der Kopfzeile
 - Homing (G28), Zero‑Set (G92 …0), Programmsuche, Refresh‑Buttons
 - Softkey "JOG" blendet Panel wieder aus
 
 ### 📝 MDI-Befehle
 
-<div align="center">
-  <img src="MDMImage4.png" alt="MDI Befehle" width="800">
-  <em>Manuelle G-Code-Eingabe mit Schnellbefehlen</em>
-</div>
-
 - Manuelle G-Cod-Eingabe mit **Schnellbefehlen** (z.B. `HOMING`, `ZERO X Y Z`)
 - Validierung vor dem Senden an die Maschine
 
 ### 🔧 Werkzeugverwaltung
-
-<div align="center">
-  <img src="MDMImage5.png" alt="Werkzeugwechsel" width="800">
-  <em>Werkzeugwechsel mit Piktogramm-Auswahl</em>
-</div>
 
 - **Werkzeugwechsel**: M6 + T‑Code bis T100
 - **Vollbild-Werkzeugliste** (98 Plätze):
@@ -206,11 +181,6 @@ CNCjs-pro/
 ## 📋 CAM-Zyklen im Überblick
 
 ### ✅ Voll funktionsfähig (Toolpath berechnet)
-
-<div align="center">
-  <img src="kreistasche-1.jpg" alt="Kreistasche Zyklenparameter" width="800">
-  <em>Parameter-Eingabe für den Kreistasche-Zyklus im Siemens-SINUMERIK Stil</em>
-</div>
 
 - **Kreistasche** (Circle Pocket): Konzentrische Fräsringe von außen nach innen
 - **Rechtecktasche** (Rect Pocket): Zickzack-Räumung mit Finish-Kontur
