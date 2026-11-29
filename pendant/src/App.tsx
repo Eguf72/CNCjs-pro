@@ -324,8 +324,14 @@ function Kiosk({ config }: { config: CncjsConfig }) {
       // „Antasten" öffnet das Antast-Fenster (wie MDI nur Programm-Fenster).
       case 'probe':
         if (busy) break;
-        setProbeOpen((o) => !o);
-        if (!probeOpen) setMdiOpen(false);
+        if (view === 'main') {
+          setProbeOpen((o) => !o);
+          if (!probeOpen) setMdiOpen(false);
+        } else {
+          setView('main');
+          setProbeOpen(true);
+          setMdiOpen(false);
+        }
         break;
       case 'jog':
       case 'counter':

@@ -1,5 +1,8 @@
 # CNCjs-Pro auf Raspberry Pi (Kiosk-Image) — Installation aus GitHub
 
+Boot-Splash auf dem Pi: das CNCjs-PRO-Logo auf schwarzem Grund
+([Vorschau](docs/images/boot-splash.png), Quelle: `pi/splash/cncjs.png`).
+
 Komplette Anlage auf einem Raspberry Pi: **CNCjs-Server (Grundprogramm) +
 CNCjs-Pro Pendant im Vollbild-Kiosk** – installiert **direkt aus GitHub**,
 ohne Desktop, ohne Adresszeile, mit CNCjs-Logo als Boot-Splash.

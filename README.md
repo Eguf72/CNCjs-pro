@@ -203,6 +203,18 @@ CNCjs-pro/
 
 ## 🖥️ Installation & Einrichtung
 
+### 📸 Screenshots
+
+<div align="center">
+  <img src="docs/images/uebersicht.jpeg" width="48%" alt="Hauptbild: Position, T,F,S, Programm, JOG">
+  <img src="docs/images/cam-editor.jpeg" width="48%" alt="CAM: Zyklen, Vorschau, Programm">
+  <img src="docs/images/antasten.jpeg" width="48%" alt="Antasten-Fenster mit Positions-Anzeige">
+  <img src="docs/images/werkzeugliste.jpeg" width="48%" alt="Werkzeugliste mit Outline-Piktogrammen">
+  <img src="docs/images/einstellungen-protokoll.jpeg" width="48%" alt="Einstellungen: Maschinen, Kommandos, Protokoll">
+</div>
+
+*(weitere Bilder unter [`docs/images/`](docs/images) – Boot-Splash/Logo: `boot-splash.png`)*
+
 ### A. Als Mount-Update (empfohlen) – direkt auf dem CNCjs-Rechner
 
 ```bash
