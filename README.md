@@ -51,6 +51,11 @@ Ein riesiges Dankeschön an das **[CNCjs Team](https://cncjs.com)** für ihre he
   - Typ-Auswahl über Piktogramm-Picker
   - Tastaturnavigation und Pfeiltasten für schnelle Bearbeitung
 
+<div align="center">
+  <img src="docs/images/werkzeugliste.jpeg" alt="Werkzeugverwaltung mit Inline-Bearbeitung" width="800">
+  <em>Werkzeugverwaltung mit Inline-Bearbeitung</em>
+</div>
+
 ### 🌡️ Kühlung & Overrides
 
 - **Kühlungsumschalter** direkt über Softkeys: M8 (Schwall) / M9 (Nebel)
@@ -77,13 +82,18 @@ Ein riesiges Dankeschön an das **[CNCjs Team](https://cncjs.com)** für ihre he
 
 Ein **vollautomatischer CAM** für CNC-Maschinen, integriert direkt ins Pendant-UI – keine externe Software nötig!
 
+<div align="center">
+  <img src="docs/images/cam-editor.jpeg" alt="CAM: Zyklen, Vorschau, Programm" width="800">
+  <em>CAM/Programmeditor mit G-Code-Vorschau, Zykluswahl und Programm-Anzeige</em>
+</div>
+
 #### ✅ Voll funktionsfähige Zyklen (Toolpath berechnet)
 
 | Zyklus          | Beschreibung                                                                                     |
 |-----------------|-------------------------------------------------------------------------------------------------|
 | **Kreistasche** | Zentrische Ringe von außen nach innen + Finish-Ring, Stelltiefe                               |
 | **Rechtecktasche** | Zickzack-Räumung + Finish-Kontur, Stelltiefe                                                 |
-| **Bohrbild**    | Gitter (Reihen/Spalten/Abstand) oder Bohrkreis (Anzahl/Ø/Startwinkel), Verweilzeit, Pecken |
+| **Bohrbild**    | Gitter (Reihen/Spalten/Abstand) oder Bohrkreis (Anzahl/Ø/Startwinkel), Verweilzeit, Pecken   |
 | **Konturfräsen**| Rechteck- oder Kreiskontur, Innen/Außen, Reststock, Stelltiefe                               |
 
 #### 🚧 In Entwicklung (Drafts: Parameterformular vorhanden, aber kein Toolpath)
@@ -92,12 +102,12 @@ Ein **vollautomatischer CAM** für CNC-Maschinen, integriert direkt ins Pendant-
 |-----------------|-------------------------------------------------------------------------------------------------|
 | **Kreisinse**      | Kreispocket mit umgekehrter Räumung – inselartige Form                                        |
 | **Rechteckinsel**  | Rechteckpocket mit Zickzack-Räumung, umrahmt von Reststock                                    |
-| **Planfräsen**     | Oberflächenvollbearbeitung im Rechteckbereich                                                |
-| **Bohren**         | Einzelbohrungen an definierter Position                                                        |
-| **Bohrbild Kreis** | Bohrkreis-Verteilung (Anzahl, Radius, Winkelstart)                                  |
-| **Gewindefräsen**  | Helix-/Lead‑Ansatz für Gewindetriebsfräsen                                                    |
-| **Kontur Außen**   | Konturführung auf der Außenkontur                                                               |
-| **Kontur Innen**   | Konturfräsen im Inneren (Hohlraum)                                                           |
+| **Planfräsen**     | Oberflächenvollbearbeitung im Rechteckbereich                                                 |
+| **Bohren**         | Einzelbohrungen an definierter Position                                                       |
+| **Bohrbild Kreis** | Bohrkreis-Verteilung (Anzahl, Radius, Startwinkel)                                          |
+| **Gewindefräsen**  | Helix-/Lead‑Ansatz für Gewindetriebsfräsen                                                   |
+| **Kontur Außen**   | Konturführung auf der Außenkontur                                                            |
+| **Kontur Innen**   | Konturfräsen im Inneren (Hohlraum)                                                         |
 
 ---
 
@@ -139,7 +149,7 @@ CNCjs-pro/
 | Methode   | Beschreibung                                         |
 |-----------|-----------------------------------------------------|
 | **Mount** | `cncjs --mount /pendant:/pfad/zu/pendant/dist`     |
-| **REST API** | `/api/config`, `/api/users`, File‑Upload/Download |
+| **REST API** | `/api/config`, `/api/users`, File‑Upload/Download  |
 | **Socket.IO 2.x** | WebSocket für Echtzeit-Kommunikation (Position, Alarme, GCode) |
 
 ---
@@ -191,13 +201,13 @@ CNCjs-pro/
 
 | Zyklus          | Beschreibung                                                                                     |
 |-----------------|-------------------------------------------------------------------------------------------------|
-| **Kreisinse**: Inselartige Formen mit umgekehrter Räumung                                                |
-| **Rechteckinsel**: Rechteckpocket mit Zickzack-Räumung, umrahmt von Reststock                                    |
-| **Planfräsen**: Oberflächenvollbearbeitung im Rechteckbereich                                             |
-| **Bohren**: Einzelbohrungen an definierter Position                                                       |
-| **Bohrbild Kreis**: Bohrkreis-Verteilung (Anzahl, Radius, Startwinkel)                                   |
-| **Gewindefräsen**: Helix-/Lead‑Ansatz für Gewindetriebsfräsen                                           |
-| **Kontur Außen / Innen**: Konturführung auf der jeweiligen Seite                                         |
+| **Kreisinse**: Inselartige Formen mit umgekehrter Räumung                                             |
+| **Rechteckinsel**: Rechteckpocket mit Zickzack-Räumung, umrahmt von Reststock                       |
+| **Planfräsen**: Oberflächenvollbearbeitung im Rechteckbereich                                         |
+| **Bohren**: Einzelbohrungen an definierter Position                                                  |
+| **Bohrbild Kreis**: Bohrkreis-Verteilung (Anzahl, Radius, Startwinkel)                               |
+| **Gewindefräsen**: Helix-/Lead‑Ansatz für Gewindetriebsfräsen                                       |
+| **Kontur Außen / Innen**: Konturführung auf der jeweiligen Seite                                     |
 
 ---
 
@@ -283,10 +293,10 @@ Alle Softkeys sind **datengetrieben**:
 | Protokoll   | Rechts        | Console/Alarme/Feedback             |
 | Zähler      | Rechts        | Programm‑Zähler (Zeilen, Feed, Spindel) |
 | MDI         | Rechts        | Manuelle Befehle                     |
-| Übersicht   | Unten         | Zurück zum Hauptbild                |
+| Übersicht   | Unten         | Zurück zum Hauptbild                 |
 | Start/Pause/Stop | Unten   | Programmausführung                   |
 | Einzelsatz  | Unten (gelb) | Blockweise Ausführung im Single‑Mode    |
-| Datei       | Unten         | GCode‑Dateiliste                   |
+| Datei       | Unten         | GCode‑Dateiliste                     |
 
 ---
 
