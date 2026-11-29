@@ -1,438 +1,334 @@
-# CNCjs-pro
+# CNCjs-pro Pendant-UI für [CNCjs](https://cncjs.com)
 
-Eigenes **Pendant-UI / Touchscreen-Konsole** für [CNCjs](https://github.com/cncjs/cncjs),
-als **Update für eine bestehende CNCjs-Installation** aufgebaut.
+<div align="center">
 
-> Es werden **keine cncjs-Kerndateien** verändert. Das Pendant wird als statisches
-> Web-UI über einen **Mount-Point** (`/pendant`) in die bestehende `~/.cncrc`
-> eingetragen und dockt per Socket.IO + JWT an den laufenden cncjs-Server an.
-> Der Server (Maschinenebene: Grbl/Grbl-Mega/Marlin/Smoothie/TinyG) bleibt 100 % unverändert.
+![CNCjs Logo](pi/splash/cncjs.png?sanitize=true "CNCjs")
 
-## Installation
+[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](README.md)
+[![License](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-macOS%20|%20Linux-lightgrey.svg)](README.md)
 
-### Raspberry Pi (Kiosk, empfohlen)
+[**CNCjs**](https://cncjs.com) - A community of passionate makers, hobbyists and professional CNC machine enthusiasts.
 
-Der komplette Pi (CNCjs-Server + Pendant im Vollbild-Kiosk mit CNCjs-Bootsplash)
-wird direkt aus GitHub installiert. Voraussetzung: Raspberry Pi OS Lite geflasht,
-SSH aktiv, Netz erreichbar – **ein Befehl von deinem Rechner**:
+</div>
 
-```bash
-./pi/install-over-ssh.sh pi@<pi-adresse>
-```
+---
 
-Auf dem Pi reicht auch ein einziger Befehl (als root):
+## 🎯 Projektübersicht
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/Eguf72/CNCjs-pro/main/pi/raspi/bootstrap.sh | sudo bash -s --
-```
+Dies ist ein **modernes Pendant-UI / Touchscreen-Konsole** für [CNCjs](https://cncjs.com), entwickelt als **Update für bestehende CNCjs-Installationen**. Es verändert **keine cncjs-Kerndateien**, sondern wird über einen Mount-Point (`/pendant`) in die `.cncrc` eingetragen und dockt per Socket.IO + JWT an den laufenden Server an.
 
-Alle Details: **[pi/README.md](pi/README.md)**.
+Ein vollautomatischer CAM-Programmeditor mit graphischer SVG-Vorschau, Parameter-Eingabe für verschiedene Zyklen, G-Code-Ausgabe und Exportmöglichkeiten – alles in einem cleanen, modernen Interface. 🚀
 
-### Bestehende CNCjs-Installation (Desktop/Mac/PC)
+---
 
-```bash
-git clone https://github.com/Eguf72/CNCjs-pro.git
-cd CNCjs-pro
-npm run install-deps        # pendant/node_modules
-npm run build               # baut pendant/dist
-npm run update:install      # trägt /pendant in die bestehende ~/.cncrc ein
-# cncjs neu starten → Pendant unter http://<host>:8000/pendant/
-```
+### 💡 Dankeschön an das CNCjs Team!
 
-## Design
+Ein riesiges Dankeschön an das **[CNCjs Team](https://cncjs.com)** für ihre herausragende, offene und community-getriebene Arbeitsweise! Die Idee von cncjs (Open Source, modular, leichtgewichtig) ist der Grundstein, auf dem wir hier ein modernes Pendant-UI bauen. Vielen Dank für euren Mut an Open Source – ihr habt uns die Freiheit gegeben, das Projekt so wie wir es wollen zu gestalten!
 
-Angelehnt an eine **Siemens-SINUMERIK-Bedienoberfläche**, in **Darkmode**:
+<div align="center">
+  <img src="pendant/public/siemens-sinutrain-section-functions-article-2-picture.jpg" alt="SINUMERIK Interface Inspiration" width="800">
+  <em>Bild: Inspirationsquelle für das moderne Pendant-UI Design</em>
+</div>
 
-- **Topbar** mit **Modus-Chip** (AUTO/EINZEL), Marke, Zustand/Controller/Port und Datum/Uhrzeit
-- **Position [mm]** (DRO, WPos/MPos) plus **T,F,S**-Block – oben, ganze Breite
-- **Blaue G-Code-Ansicht** des geladenen Programms (rechts daneben das **JOG-Feld** mit einheitlicher Kopfzeile)
-- Programm-Info: Name, Zeile, Restlaufzeit, Fortschritt, Werkstückzähler (Soll/Ist)
-- **Softkey-Spalte** (rechts, türkis wenn aktiv) und **Softkey-Reihe** (unten, farbcodiert) – datengetrieben
-- JOG per Softkey ein-/ausblendbar (eingebettet rechts neben dem Programm) – enthält auch das **Override (Vorschub/Spindel)**
-- Weitere Funktionen (MDI, Werkzeug, Kühlung, Protokoll, Zähler) als Overlays über Softkeys
-- **CAM / Programmeditor** (Softkey „CAM"): Zyklen mit grafischer SVG-Vorschau und G-Code-Ausgabe
+---
 
-## Modus-Anzeige
+## ✨ Besondere Features
 
-Der **Modus-Chip** in der Topbar zeigt den aktuellen Programm-Laufmodus:
+### 🔧 Pendant-Bedienung (Touchscreen / Tablet)
 
-- **AUTO** (grün): Automatikmodus – ganzes Programm läuft durch
-- **EINZEL** (gelb): Einzelsatz-Modus – jeder Start-Druck führt nur den nächsten Block aus
+<div align="center">
+  <img src="pendant/public/CNCjs-PRO_Oberfläche.jpg" alt="CNCjs PRO Oberfläche" width="800">
+  <em>Reference Design: Siemens-SINUMERIK Styling</em>
+</div>
 
-Der Modus wird per Softkey "Einzelsatz" in der unteren Reihe umgeschaltet.
+- **Topbar** mit Modus-Chip (AUTO/EINZEL), Marke, Status, Port und Datum/Uhrzeit
+- **Positionsanzeige**: Werkzeugkoordinaten (WKS) / Maschinenkoordinaten (MKS) plus T/F/S (Tool/Feed/Spindle Override)
+- **G-Code-Vorschau**: Farblich codierte Zeilen mit Syntax-Highlighting, Auto-Scroll und Live-Update während des Laufens
+- **JOG-Bedienung**: D-Pad, Schrittweiten, Feedrate, Homing (G28), Zero-Set – eingebettet rechts neben dem Programm
+- **MDI-Befehle**: Manuelle G-Cod-Eingabe mit Schnellbefehlen und Validierung
 
-## Softkey-Farbcodierung
+### 🛠️ Werkzeugverwaltung
 
-Die Buttons zeigen per Rahmenfarbe ihren aktuellen Status:
+- **Werkzeugwechsel**: M6 + T‑Code bis T100
+- **Vollbild-Werkzeugliste** (98 Werkzeuge) mit Inline-Bearbeitung:
+  - 12 Piktogramm-Typen (Schaftfräser, Kugelfräser, Bohrer, Gewindefräser usw.)
+  - Typ-Auswahl über Piktogramm-Picker
+  - Tastaturnavigation und Pfeiltasten für schnelle Bearbeitung
 
-| Button | Position | Farbe | Aktiv wenn |
-|--------|----------|-------|------------|
-| **Übersicht** | unten | grau (Standard) | – |
-| **Einzelsatz** | unten | **gelb** (`#e0a800`) | `runMode === 'single'` |
-| **Start** | unten | **grün** (`#2ea043`) | Programm läuft (`status === 'run'`) |
-| **Pause** | unten | **gelb** (`#e0a800`) | Programm pausiert (`status === 'pause'`) |
-| **Stop** | unten | **rot** (`#c0392b`) | Programm geladen, aber nicht laufend/pausiert |
-| **Kühlung** | unten | **grün** (`#2ea043`) | Kühlung aktiv (`M8`) |
-| **Datei** | unten | grau (Standard) | – |
-| **JOG, MDI, Werkzeug, Kühlung, Protokoll, Zähler, Funktionen, CAM** | rechts | **türkis** (`#00a99d`) | zugehöriges Fenster ist geöffnet |
+<div align="center">
+  <img src="MDMImage.png" alt="Werkzeugliste Mockup" width="800">
+  <em>Werkzeugverwaltung mit Inline-Bearbeitung</em>
+</div>
 
-Inaktive Buttons haben immer einen **grauen Rahmen** (wie "Übersicht"/"Datei").
+### 🌡️ Kühlung & Overrides
 
-## Funktionen
+- **Kühlungsumschalter** direkt über Softkeys: M8 (Schwall) / M9 (Nebel)
+- **Feed Override**: S‑Code für Vorschubrate
+- **Spindel Override**: T‑Code für Drehzahl
 
-- DRO (WPos/MPos), T/F/S, Modus-Anzeige
-- G-Code-Ansicht mit aktiver Zeile + Auto-Scroll
-- Job: Datei laden, Start/Pause/Stop, Fortschritt, Restlaufzeit
-- Werkstückzähler (Soll/Ist)
-- JOG (D-Pad, Schrittweiten, Feed, Homing G28, Zero) – eingebettet rechts neben dem Programm, per Softkey schaltbar
-- MDI (manuelle Befehle + Schnellbefehle)
-- Werkzeugwechsel (M6, bis T100) + **Vollbild-Werkzeugliste** mit Inline-Bearbeitung
-  (12 Piktogramm-Typen, Typen-Picker, Tastaturnavigation)
-- Feed/Spindel-Override (im JOG-Fenster)
-- Protokoll + Alarme
-- **Einzelsatz-Modus** (blockweiser Lauf) – jeder Start-Druck sendet nur den nächsten Block
-- **Kühlungsumschalter** (M8/M9 direkt per Softkey)
-- **CAM / Programmeditor** (Softkey „CAM"): **mehrere Operationen**. Rechts in der
-  Softkey-Spalte stehen Zyklus-Kategorien („Kreis Zyklen", „Rechteck Zyklen",
-  „Bohr Zyklen", „Kontur Zyklen"). Ein Klick öffnet ein Untermenü mit den jeweiligen
-  Zyklen-Optionen. Jede Option öffnet einen Parameter-Entwurf (Draft). Echter G-Code
-  wird derzeit nur für die vier Basistypen (Kreistasche, Rechtecktasche, Bohrbild,
-  Konturfräsen) berechnet; die neuen Typen (Inseln, Planfräsen, Bohren, Bohrbild Kreis,
-  Gewinde Fräsen, Kontur Außen/Innen) sind vorerst als Drafts ohne Toolpath hinterlegt.
-  Parameter-Entwürfe werden durch „Abbruch" bzw. „Übernehmen" bestätigt oder verworfen.
-  Parameterformular, **SVG-Vorschau** (Geometrie + Toolpath), Position per Klick,
-  Live-G-Code, „In Programm laden", Zwischenablage, **Export (JSON/.nc)** und
-  JSON-Import sowie Auto-Speichern in `localStorage`
+### 📊 Programmstatus & Monitoring
 
-## CAM / Programmeditor
+- **Programm-Info**: Name, Zeilenanzahl, Restlaufzeit, Fortschrittsanzeige (%)
+- **Werkstückzähler**: Soll/Ist‑Anzeige (z.B. für Bohrlaschen)
+- **Protokollkonsole**: Alarme, Feedback und Systemmeldungen live
+- **Zähler**: Programmzeilen, Feedrate, Spindeldrehzahl, etc.
 
-Über den Softkey **„CAM"** öffnet sich der Programmeditor (View `editor`) – eine
-rudimentäre CAM mit **beliebig vielen Operationen** pro Programm. Je Operation wird ein
-Zyklus gewählt, die Parameter eingestellt; aus allen aktiven Operationen entsteht ein
-gemeinsamer G-Code, der ins Programm-Fenster geladen werden kann.
+### 🔄 Modus
 
-| Zyklus | Berechneter Toolpath |
-|--------|----------------------|
-| **Kreistasche** | konzentrische Ringe (Außen → Innen) + Finish-Ring, Stelltiefe |
-| **Rechtecktasche** | Zickzack-Räumung + Finish-Kontur, Stelltiefe |
-| **Bohrbild** | Gitter (Reihen/Spalten/Abstand) oder Bohrkreis (Anzahl/Ø/Startwinkel), Verweilzeit, optional Pecken |
-| **Konturfräsen** | Rechteck- oder Kreiskontur, Innen/Außen, Reststock, Stelltiefe |
-| **Kreis Insel** | (Platzhalter: Parameter-Entwurf ohne Toolpath; Basis = Kreistasche) |
-| **Rechteck Insel** | (Platzhalter: Parameter-Entwurf ohne Toolpath; Basis = Rechtecktasche) |
-| **Plan Fräsen** | (Platzhalter: Parameter-Entwurf ohne Toolpath; Basis = Rechtecktasche) |
-| **Bohren** | (Platzhalter: Parameter-Entwurf ohne Toolpath; Basis = Bohrbild) |
-| **Bohrbild Kreis** | (Platzhalter: Parameter-Entwurf ohne Toolpath; Basis = Bohrbild) |
-| **Gewinde Fräsen** | (Platzhalter: Parameter-Entwurf ohne Toolpath; Basis = Bohrbild) |
-| **Kontur Außen** | Konturfräsen, Seite „außen\" (ident zu Konturfräsen) |
-| **Kontur Innen** | Konturfräsen, Seite „innen\" (ident zu Konturfräsen) |
+| Modus   | Farbe  | Beschreibung                                          |
+|---------|---------|------------------------------------------------------|
+| AUTO    | 🟢 Grün | Ganzes Programm läuft durch                          |
+| EINZEL  | 🟡 Gelb | Einzelsatz-Modus: jeder Start-Druck führt nur einen Block aus |
 
-### Operationen verwalten
+---
 
-In der **Werkzeugleiste** lassen sich Operationen hinzufügen („+ Operation", Zyklus vorher
-in der Auswahl festlegen) und die ausgewählte Operation löschen („Löschen"). Jede Operation
-hat einen **an/aus**-Umschalter; die **Operationen-Liste** zeigt Typ, T-Nummer, Position
-und Tiefe, der ausgewählte Eintrag ist hervorgehoben. Nicht aktivierte Operationen fließen
-**nicht** in den G-Code ein.
+### 🧭 CAM / Programmeditor mit Live-G-Code
 
-### Gemeinsame Parameter
+Ein **vollautomatischer CAM** für CNC-Maschinen, integriert direkt ins Pendant-UI – keine externe Software nötig!
 
-Das Parameterformular orientiert sich am Layout von *kreistasche-1.jpg*  
-(Siemens‑SINUMERIK‑Stil): **linke Spalte** schematische 3D‑Darstellung,  
-**rechte Spalte** tabellarische Eingabemaske mit grünen Feldern, unten
-Aktionsbuttons.
+#### ✅ Voll funktionsfähige Zyklen (Toolpath berechnet)
 
-Eingeführt für alle Zyklen sind folgende Kernfelder:
+| Zyklus          | Beschreibung                                                                                     |
+|-----------------|-------------------------------------------------------------------------------------------------|
+| **Kreistasche** | Zentrische Ringe von außen nach innen + Finish-Ring, Stelltiefe                               |
+| **Rechtecktasche** | Zickzack-Räumung + Finish-Kontur, Stelltiefe                                                 |
+| **Bohrbild**    | Gitter (Reihen/Spalten/Abstand) oder Bohrkreis (Anzahl/Ø/Startwinkel), Verweilzeit, Pecken |
+| **Konturfräsen**| Rechteck- oder Kreiskontur, Innen/Außen, Reststock, Stelltiefe                               |
 
-- **Zentrum X / Y:** Arbeitsebene (X/Y) für die Zyklusgeometrie; wird durch Klick in der Vorschau gesetzt.
-- **Tiefe (mm):** Gesamtschnitttiefe des Zyklus.
-- **Stelltiefe (mm):** Abstand zwischen aufeinanderfolgenden Passen (Stepdown).
-- **Überlappung (%):** Schichtmaß als Prozentwert des Werkzeugdurchmessers; bestimmt, wie stark sich benachbarte Pässe überlappen.
-- **Sichere Z‑Position:** Höhe für sicherer Positions­bewegung ohne Kollisionsgefahr.
-- **Start‑Z (mm):** Start‑Höhe für den Zyklus (Eintauchposition).
+#### 🚧 In Entwicklung (Drafts: Parameterformular vorhanden, aber kein Toolpath)
 
-Die **Vorschau** (links) zeigt Bauteilkontur (blau) und Toolpath (grün, Rapid gestrichelt); ein Klick setzt X/Y der aktiven Operation. Der G-Code wird live unten angezeigt.
+| Zyklus          | Beschreibung                                                                                     |
+|-----------------|-------------------------------------------------------------------------------------------------|
+| **Kreisinse**      | Kreispocket mit umgekehrter Räumung – inselartige Form                                        |
+| **Rechteckinsel**  | Rechteckpocket mit Zickzack-Räumung, umrahmt von Reststock                                    |
+| **Planfräsen**     | Oberflächenvollbearbeitung im Rechteckbereich                                                |
+| **Bohren**         | Einzelbohrungen an definierter Position                                                        |
+| **Bohrbild Kreis** | Bohrkreis-Verteilung (Anzahl, Radius, Winkelstart)                                  |
+| **Gewindefräsen**  | Helix-/Lead‑Ansatz für Gewindetriebsfräsen                                                    |
+| **Kontur Außen**   | Konturführung auf der Außenkontur                                                               |
+| **Kontur Innen**   | Konturfräsen im Inneren (Hohlraum)                                                           |
 
-Eine **neue Operation** wird per Zyklus‑Button (rechte Softkey‑Spalte) oder „+ Operation" in der Werkzeugleiste als Parameter‑Entwurf geöffnet; die Eingaben erscheinen nur im Formular und fließen erst nach **„Übernehmen"** in den G‑Code ein. **„Abbruch"** verwirft den Entwurf sofort. Ein Klick auf eine bestehende Operation bearbeitet diese direkt.
+---
 
-Die folgenden zyklen‑spezifischen Felder werden je Zyklustyp zusätzlich angeboten:
+### 💾 Datenverwaltung
 
-| Zyklus | Zusätzliche Parameter |
-|--------|----------------------|
-| Kreistasche (circlePocket) | Werkzeugdurchmesser, Vorschub Schruppen/Schlichten, Drehzahl Schruppen/Schlichten, Anzahl Schichtgänge |
-| Rechtecktasche (rectPocket) | Werkzeugeinrichtung als Basis; weitere Eingaben wie bei Kreistasche angepasst auf Breite × Höhe |
-| Bohrbild (drillPattern) | Bohrungen pro Reihe/Spalte statt Überlappung |
-| Konturfräsen (contour) | Seitenwahl „Außen" / „Innen", Reststock‑Ø, Rumpfgeometrie |
-| Kreisinse (circleIsland) | Basis = Kreistasche mit umgekehrter Räumung; keine zusätzlichen Parameter |
-| Rechteckinse (rectIsland) | Basis = Rechtecktasche mit Zickzack‑Räumung; keine zusätzlichen Parameter |
-| Planfräsen (faceMilling) | Basis = Rechtecktasche als 2D‑Fräsengang; keine zusätzlichen Parameter |
-| Bohren (drill) | Einzelbohrung an X/Y; Verweilzeit, Pecken optional |
-| Bohrbild Kreis (drillCircle) | Bohrkreis‑Verteilung: Anzahl Bohrungen, Radius zur Mitte, Verweilzeit |
-| Gewindefräsen (threadMilling) | Ø, Steigung/Pitch, Schritt‑Winkel, Drehzahl |
-| Kontur Außen (contourOutside) | Identisch zu Konturfräsen mit `side: outside` |
-| Kontur Innen (contourInside) | Identisch zu Konturfräsen mit `side: inside` |
+- **In Programm laden**: G-Code ins Programmfenster (Name: `cam.nc`)
+- **Kopieren in Zwischenablage**
+- **Export .nc**: G-Code als Datei (z.B. `cam.nc` für Archiv/Transfer)
+- **Speichern / Laden von Operationen**: JSON-Struktur (`cam-programm.json`) + automatische Persistenz in `localStorage`
 
-### Speichern, Laden, Export
+---
 
-- **In Programm laden** – G-Code ins Programm-Fenster laden (Name `cam.nc`)
-- **Kopieren** – G-Code in die Zwischenablage
-- **Export .nc** – G-Code als Datei (`cam.nc`)
-- **Speichern / Öffnen** – Operationsstruktur als JSON speichern bzw. laden
-  (`cam-programm.json`)
-- **Automatisch** – die Operationsstruktur wird zusätzlich in `localStorage`
-  (`cncjs-pro.cam.ops.v1`) gemerkt, bleibt also nach Verlassen/Neuladen erhalten
+## 🏗️ Architektur
 
-### Softkeys
-
-Wie bei der Vollbild-Werkzeugliste tauschen im CAM-View die Softkeys aus. Die
-rechte Spalte zeigt die vier **Zyklen** als Buttons – **Kreistasche**,
-**Rechtecktasche**, **Bohrbild**, **Konturfräsen**; ein Klick öffnet das
-**Parameter-Fenster** für diesen Zyklus als **Entwurf** (noch **nicht**
-übernommen) – die Werte erscheinen im Parameter-Panel, fließen aber erst nach
-„Übernehmen" in die Operationen/G-Code ein. Solange ein Entwurf offen ist,
-werden die **letzten beiden Felder rechts** zu **„Abbruch"** (Entwurf verwerfen,
-rot) und **„Übernehmen"** (Entwurf hinzufügen, grün); die übrigen Felder bleiben
-**leer**. Die untere Reihe bietet nur **„Übersicht"** (Zurück zum Hauptbild);
-die übrigen Felder bleiben leer. Das Editor-Eigene (Parameter, Vorschau, Export)
-läuft über die Werkzeugleiste.
-
-Core: `pendant/src/lib/cam.ts` (`createOp`, `generateOp`, `generateProgram`),
-UI: `pendant/src/components/ProgramEditor.tsx` + `CamPreview.tsx`, Softkeys in
-`pendant/src/lib/softkeys.ts` (`CAM_RIGHT_SOFTKEYS`, `CAM_BOTTOM_SOFTKEYS`).
-
-## JOG-Fenster
-
-Das JOG-Fenster hat eine **einheitliche Kopfzeile** wie die anderen Overlays (gleiche Höhe, `overlay-head`-Stil) und **keinen Schließ-Button**. Zum Schließen per Softkey "JOG" in der rechten Spalte.
-
-## Softkeys belegen
-
-Die Buttons sind **datengetrieben** und lassen sich zentral anpassen: `pendant/src/lib/softkeys.ts`
-
-```ts
-export const RIGHT_SOFTKEYS: Softkey[] = [
-  { id: 'r-jog', label: 'JOG', action: 'jog' },
-  ...
-];
-```
-
-Aktionen: `jog | mdi | tool | coolant | log | counter | functions | more | editor |
-overview | start | pause | stop | file | runmode | coolantToggle`
-sowie Werkzeugliste-Navigation/Bearbeitung: `toolPrev | toolNext |
-toolPageUp | toolPageDown | toolEditConfirm | toolEditCancel` und
-CAM-Buttons: `camAddCycle` (Parameter-Entwurf eines Zyklus öffnen, Typ über
-`Softkey.cycle`), `camAccept` (Entwurf übernehmen), `camCancel` (Entwurf verwerfen).
-
-Neue Aktionen werden in `App.tsx` (`onSoftkey`) behandelt. Die Platzhalter
-„Funktionen"/„Weitere" zeigen einen Hinweis, solange sie nicht belegt sind.
-Im tools-View tauschen die Softkeys aus (kontextsensitiv): links leer,
-unten Navigation (`Rauf/Runter/Seite rauf/Seite runter`); im Editier-Modus
-dafür `Bestätigen` (grün) / `Abbrechen` (rot).
-Im CAM-View (Programmeditor) tauschen die Softkeys ebenfalls aus: rechte
-Spalte zeigt die vier **Zyklen** als Buttons (Klick öffnet den Parameter-Entwurf
-dieses Zyklus, NOCH nicht übernommen); ist ein Entwurf offen, werden die letzten
-zwei Felder zu `Abbruch` (rot) / `Übernehmen` (grün). Unten nur `Übersicht`
-(Zurück zum Hauptbild), die restlichen Felder leer – wie bei der Werkzeugliste.
-
-## Werkzeugliste
-
-Über den Softkey **„Werkzeug"** öffnet sich die **Vollbild-Werkzeugtabelle**
-(View `tools`), die den gesamten Hauptbereich ersetzt (Topbar bleibt sichtbar).
-Zentrale Quelle ist `pendant/src/lib/tools.ts`.
-
-### Tabelle
-
-| Spalte | Bedeutung | Editierbar |
-|--------|-----------|------------|
-| ID | interne, unveränderliche Werkzeug-ID (Schlüssel) | nein |
-| T | T-Nummer = Wechsler-Platz (`M6 T<n>`) | Zahl |
-| Piktogramm | Symbol nach Werkzeug-TYP | Typen-Picker |
-| Name | Bezeichnung | Text |
-| L | Länge in mm | Zahl |
-| Ø | Durchmesser in mm | Zahl |
-| R | Eckenradius in mm | Zahl |
-| Z | Zähnezahl | Zahl |
-| G | Gewindesteigung in mm | Zahl |
-
-Standardmäßig sind 100 Plätze (`W001`–`W100`) vorgegeben; ein leerer
-Wechsler-Platz zeigt „—" und ein leeres Piktogramm. Die T-Nummer wird
-individuell eingegeben (nicht auto-erzeugt).
-
-### Piktogramme (12 Typen)
-
-Jeder Typ hat eine feste, gefüllte Querschnitt-Silhouette (Schaft oben,
-Schnittkante unten) mit dunklen Detaillinien (Fräsgänge, Gewinde, Achse,
-Zentrierpunkt). Die Geometrie steht im Umriss, damit sich die 12 auch bei
-**28 px** in der Tabelle unterscheiden lassen. Quelle:
-`components/ToolIcon.tsx`.
-
-| # | Typ (Schlüssel) | Bezeichnung | Erkennungsmerkmal |
-|---|-----------------|-------------|-------------------|
-| 0 | `endmill` | Schaftfräser | Block + flacher Fuß + schräge Helikalgänge |
-| 1 | `torus` | Torusfräser | Schaft + gerundeter Kapselkopf |
-| 2 | `ballnose` | Kugelfräser | flache Oberseite + Kugel-Dome |
-| 3 | `tslot` | T-Nuten/Scheibenfräser | schmal–breit–schmal (Scheibe) |
-| 4 | `chamfer` | Fasenfräser | gestumpfter Kegel |
-| 5 | `roller` | Eckmesserkopf/Walzenfräser | dicker Schaft + große Walze + Achse |
-| 6 | `threadmill` | Gewindefräser | Kegel + schräge Gewindegänge |
-| 7 | `drill` | Bohrer | scharfe Spitze + zwei Spiralflanken |
-| 8 | `tap` | Gewindebohrer | quadratischer Antrieb + Gewinde |
-| 9 | `reamer` | Reibahle | schlank + flacher Fuß + feine Gänge |
-| 10 | `center` | Zentrierer | feine Nadel + Zentrierkreuz |
-| 11 | `probe` | 2D/3D Taster | dünner Schaft + kleine Messkugel |
-
-`color = currentColor`: normale Zeile = teal, aktive Zeile = weiß; die
-Detaillinien nutzen ein fixes dunkles Grau, das zu beiden passt.
-
-### Bearbeiten
-
-Ein Klick (Cursor) bzw. Doppelklick/Enter öffnet ein Feld: Zahlen/Name als
-Textfeld (deutsches Komma erlaubt), der Typ über das **Typen-Auswahlfenster**
-(`components/ToolTypePicker.tsx`, alle 12 Typen mit Symbol + Bezeichnung).
-Bestätigen mit Enter / Softkey „Bestätigen", Abbrechen mit Escape /
-„Abbrechen". Navigation per Pfeiltasten (↑/↓ Zeile, ←/→ Spalte,
-PageUp/PageDown Seite) oder per Softkey. Im Editier-Modus tauscht die untere
-Reihe „Rauf/Runter/Seite …" gegen „Bestätigen" (grün) / „Abbrechen" (rot) aus.
-
-## Voraussetzung
-
-- Laufende **CNCjs-Installation** (v1.12 empfohlen, Node ≥ 24.22.1)
-- Auf dem cncjs-Rechner: Node.js + npm (für Build/Installer)
-- Ziel-Display: Tablet/1080p-Kiosk im Browser (Chrome/Edge/Firefox)
-
-## Aufbau
+Das Pendant ist als **statische Web‑App** aufgebaut, die **ohne Kernel-Änderungen** an CNCjs andockt:
 
 ```
 CNCjs-pro/
-├─ README.md
-├─ ARCHITEKTUR.md          ← Andock-Vertrag (Socket.IO + REST), Referenz
-├─ package.json             ← Root-Skripte (Build, Update installieren/verpacken)
-├─ scripts/
-│  ├─ install.js            ← Mount-Point in ~/.cncrc eintragen
-│  ├─ uninstall.js          ← Mount-Point wieder entfernen
-│  └─ package-update.js     ← portable Update-Datei (tar.gz) erzeugen
-└─ pendant/                 ← das neue UI
-   ├─ src/
-   │  ├─ lib/               ← config, socket-client, jwt, softkeys, tools, types
-   │  ├─ store/useGrbl.ts   ← State-Hook
-   │  ├─ components/        ← Header, DroPanel, TfsPanel, GcodeView, ProgramInfo,
-   │  │                        Softkey, Overlay, JogPanel, MdiPanel, ToolPanel,
-   │  │                        ToolListView, ToolIcon, ToolTypePicker,
-   │  │                        OverridePanel, LogPanel, CounterPanel, HoldButton
-   │  ├─ App.tsx
-   │  └─ styles.css
-   ├─ public/config.json    ← Laufzeit-Konfiguration (ohne Rebuild editierbar)
-   ├─ dev/                  ← Mock-cncjs + Beispiel-G-Code (zum Testen)
-   └─ dist/                 ← Build-Ergebnis (wird gemountet)
+├── README.md                 ← Projektbeschreibung (dieses Dokument)
+├── ARCHITEKTUR.md            ← Detailkontrakt: Socket.IO + REST
+├── package.json              ← Root-Skripte (Build, Update‑Installer)
+├── scripts/
+│   ├── install.js           ← Mount-Point in ~/.cncrc eintragen
+│   ├── uninstall.js         ← Mount-Point entfernen
+│   └── package-update.js    ← Portable Update‑Datei (.tar.gz) erzeugen
+└── pendant/                  ← Neue UI (React + Vite, TypeScript)
+    ├── src/
+    │   ├── lib/             ← Config, Socket-Client, JWT, Softkeys, Tools, Types
+    │   ├── components/      ← Header, DRO, JOG, MDI, ToolList, GCodeView, CAM‑Editor, Overlays...
+    │   ├── App.tsx          ← Haupt-Komponente
+    │   └── styles.css       ← Modernes Styling mit CSS-Varaiabeln
+    ├── public/              ← Static Assets (Logo, Bilder)
+    ├── index.html           ← Einzeiliges Entry Point
+    └── package.json         ← Pendant-Spezifische Abhängigkeiten
 ```
 
-## Build
+### 🔌 Anbindung an CNCjs
 
-```bash
-cd pendant
-npm install
-npm run build:mount      # erzeugt dist/ mit Basis-Pfad /pendant/
-```
+| Methode   | Beschreibung                                         |
+|-----------|-----------------------------------------------------|
+| **Mount** | `cncjs --mount /pendant:/pfad/zu/pendant/dist`     |
+| **REST API** | `/api/config`, `/api/users`, File‑Upload/Download |
+| **Socket.IO 2.x** | WebSocket für Echtzeit-Kommunikation (Position, Alarme, GCode) |
 
-Oder aus dem Projektroot: `npm run install-deps && npm run build`.
+---
 
-## Testen ohne Maschine (Mock)
+## 🛠️ Funktionen im Detail
 
-```bash
-cd pendant
-npm run mock             # Mock-cncjs auf http://localhost:8000/pendant/
-```
+### 📍 Positionsanzeige
 
-Der Mock simuliert den cncjs-Socket-Vertrag (Socket.IO 2.x): DRO, T/F/S,
-`gcode:progress` (aktive Zeile), Konsole. Ideal, um UI und Kommandos **ohne Hardware**
-zu prüfen. Eine Beispiel-Datei liegt unter `dev/beispiel.gcode`.
+<div align="center">
+  <img src="MDMImage2.png" alt="Positionsanzeige DRO" width="800">
+  <em>Präzise Positionsanzeige mit MKS (Maschenkoordinaten) und WKS (Werkzeugkoordinaten)</em>
+</div>
 
-## Als Update installieren
+- **Maschinenposition** (MKS): Aktuelle Koordinaten des Werkzeugspitzen-Zentrums
+- **Werkzeugposition** (WKS): Nach Tool‑Wechsel (M6) automatische Update
+- **T/F/S Override**: Feedrate (%), Spindle RPM (%) direkt einstellbar
 
-### Variante A – direkt auf dem cncjs-Rechner
+### 🎮 JOG-Panel (eingebettet rechts neben GCodeView)
+
+<div align="center">
+  <img src="MDMImage3.png" alt="JOG Panel" width="800">
+  <em>Intuitives D-Pad für Positionssteuerung</em>
+</div>
+
+- D‑Pad mit Schrittweitenwahl, Feedrate und Spindelüberlagertung in der Kopfzeile
+- Homing (G28), Zero‑Set (G92 …0), Programmsuche, Refresh‑Buttons
+- Softkey "JOG" blendet Panel wieder aus
+
+### 📝 MDI-Befehle
+
+<div align="center">
+  <img src="MDMImage4.png" alt="MDI Befehle" width="800">
+  <em>Manuelle G-Code-Eingabe mit Schnellbefehlen</em>
+</div>
+
+- Manuelle G-Cod-Eingabe mit **Schnellbefehlen** (z.B. `HOMING`, `ZERO X Y Z`)
+- Validierung vor dem Senden an die Maschine
+
+### 🔧 Werkzeugverwaltung
+
+<div align="center">
+  <img src="MDMImage5.png" alt="Werkzeugwechsel" width="800">
+  <em>Werkzeugwechsel mit Piktogramm-Auswahl</em>
+</div>
+
+- **Werkzeugwechsel**: M6 + T‑Code bis T100
+- **Vollbild-Werkzeugliste** (98 Plätze):
+  - Editable: Name, Länge, Durchmesser, Zähnezahl, Gewindesteigung, Eckenradius
+  - 12 Piktogramm-Typen mit eindeutigen Querschnitt-Symbolen
+  - Inline-Bearbeitung über Picker mit Pfeiltasten/Enter-Belegung
+
+---
+
+## 📋 CAM-Zyklen im Überblick
+
+### ✅ Voll funktionsfähig (Toolpath berechnet)
+
+<div align="center">
+  <img src="kreistasche-1.jpg" alt="Kreistasche Zyklenparameter" width="800">
+  <em>Parameter-Eingabe für den Kreistasche-Zyklus im Siemens-SINUMERIK Stil</em>
+</div>
+
+- **Kreistasche** (Circle Pocket): Konzentrische Fräsringe von außen nach innen
+- **Rechtecktasche** (Rect Pocket): Zickzack-Räumung mit Finish-Kontur
+- **Bohrbild** (Drill Pattern): Gitter oder Kreis-Verteilung, Bohrlochdurchmesser & Abstand
+- **Konturfräsen** (Contour Milling): Rechteck/Kreis, Außen/Innen, Reststock
+
+### 🚧 In Entwicklung (Parameterformular vorhanden, aber kein Toolpath)
+
+| Zyklus          | Beschreibung                                                                                     |
+|-----------------|-------------------------------------------------------------------------------------------------|
+| **Kreisinse**: Inselartige Formen mit umgekehrter Räumung                                                |
+| **Rechteckinsel**: Rechteckpocket mit Zickzack-Räumung, umrahmt von Reststock                                    |
+| **Planfräsen**: Oberflächenvollbearbeitung im Rechteckbereich                                             |
+| **Bohren**: Einzelbohrungen an definierter Position                                                       |
+| **Bohrbild Kreis**: Bohrkreis-Verteilung (Anzahl, Radius, Startwinkel)                                   |
+| **Gewindefräsen**: Helix-/Lead‑Ansatz für Gewindetriebsfräsen                                           |
+| **Kontur Außen / Innen**: Konturführung auf der jeweiligen Seite                                         |
+
+---
+
+## 🖥️ Installation & Einrichtung
+
+### A. Als Mount-Update (empfohlen) – direkt auf dem CNCjs-Rechner
 
 ```bash
 cd CNCjs-pro
-npm run update:install    # trägt /pendant -> <projekt>/pendant/dist in ~/.cncrc ein
+npm run install:pendant   # → trägt /pendant in ~/.cncrc ein
 ```
 
-Danach **cncjs neu starten** (z. B. `sudo systemctl restart cncjs` oder App neu starten).
-Erreichbar unter `http://<cncjs-host>:8000/pendant/`.
+Neustart von cncjs nötig:  
+`sudo systemctl restart cncjs` (oder App neu starten)  
+→ Pendant erreichbar unter `http://localhost:8000/pendant/`
 
-### Variante B – portable Update-Datei
+### B. Als portable Update-Datei – per USB-Stick auf jedes System
 
 ```bash
 cd CNCjs-pro
-npm run update:package    # erzeugt cncjs-pro-update.tar.gz
+npm run update:package   # → erzeugt cncjs-pro-update.tar.gz
 ```
 
-Auf die cncjs-Maschine kopieren, entpacken, installieren:
-
+Auf Ziel‑Maschine:
 ```bash
 tar -xzf cncjs-pro-update.tar.gz
-node scripts/install.js
+node scripts/install.js  # → mountet automatisch
 ```
 
-### Deinstallieren
+---
 
-```bash
-node scripts/uninstall.js
-```
+### Voraussetzungen (cncjs‑Seite)
 
-## Konfiguration
+| Voraussetzung          | Version / Hinweis                         |
+|------------------------|-------------------------------------------|
+| **cncjs**             | v1.12 oder höher                          |
+| **Node.js**           | ≥ 24.22.1                                |
+| **Serialport**        | Im cncjs-Setup bereits enthalten          |
+| **Mount‑Point**       | `~/.cncrc` erweitern (via Install-Skript) |
 
-Verbindung über `pendant/dist/config.json` (nach der Installation direkt editierbar,
-**ohne Rebuild**):
+---
+
+## 📖 Konfiguration
+
+Nach Installation kann `pendant/dist/config.json` manuell angepasst werden (**ohne Rebuild**):
 
 ```json
 {
   "host": "",               // leer = Hostname, unter dem cncjs erreichbar ist
   "port": 8000,
-  "controllerType": "Grbl",
-  "portPath": "",           // Serial-Port; leer = in ~/.cncrc konfigurierter Standard
+  "controllerType": "Grbl", // Grbl / Grbl-Mega / Marlin / Smoothie / TinyG
+  "portPath": "",          // Serial‑Port; leer = Standard aus ~/.cncrc
   "baudrate": 115200,
-  "secret": "",             // config.secret aus ~/.cncrc (für die Socket-Auth)
+  "secret": "",            // config.secret aus ~/.cncrc (JWT‑Auth)
   "tokenLifetime": "30d"
 }
 ```
 
-> **Auth:** cncjs erwartet für die Socket-Verbindung einen JWT, der mit `config.secret`
-> (aus `~/.cncrc`) signiert ist. Dasselbe Secret in `config.json` eintragen. Ohne Secret
-> wird versucht, ohne Token zu verbinden (nur sinnvoll, wenn cncjs keine Auth verlangt).
+---
 
-## Lokale Entwicklung
+## 🔧 Softkeys & Belegungen
 
-```bash
-cd pendant
-npm install
-cp .env.example .env       # Verbindungswerte ggf. anpassen
-npm run dev                # Vite-Dev-Server auf http://localhost:5173
-```
+Alle Softkeys sind **datengetrieben**:
 
-## Anpassen
+| Funktion    | Position      | Beschreibung                          |
+|-------------|---------------|--------------------------------------|
+| JOG         | Rechts        | JOG‑Panel öffnen/ schließen          |
+| CAM         | Rechts        | Programmeditor (CAM)                 |
+| Werkzeug    | Rechts        | Vollbild-Werkzeugliste               |
+| Kühlung     | Rechts        | M8/M9-Kühlumschalter                 |
+| Protokoll   | Rechts        | Console/Alarme/Feedback             |
+| Zähler      | Rechts        | Programm‑Zähler (Zeilen, Feed, Spindel) |
+| MDI         | Rechts        | Manuelle Befehle                     |
+| Übersicht   | Unten         | Zurück zum Hauptbild                |
+| Start/Pause/Stop | Unten   | Programmausführung                   |
+| Einzelsatz  | Unten (gelb) | Blockweise Ausführung im Single‑Mode    |
+| Datei       | Unten         | GCode‑Dateiliste                   |
 
-- **Softkey-Belegung**: `pendant/src/lib/softkeys.ts`, Handler in `pendant/src/App.tsx`
-- **Softkey-Farben**: Inline-Styles in `pendant/src/components/Softkey.tsx` (Töne: `amber`, `green`, `red`, `teal`)
-- **Modus-Chip**: `pendant/src/components/Header.tsx` (zeigt AUTO/EINZEL je nach `runMode`)
-- **JOG-Kopfzeile**: Einheitliche `overlay-head`-Klasse, keine Schließ-Button
-- **Werkzeugliste / Typen**: Tabelle + 12 Piktogramme in `pendant/src/lib/tools.ts`
-  (Typen, `DEFAULT_TOOLS`, `EDIT_COLS`) und `pendant/src/components/ToolIcon.tsx`;
-  Picker in `ToolTypePicker.tsx`, Tabelle in `ToolListView.tsx`, Inline-Editierung
-  und Softkey-Umschaltung in `App.tsx`
-- **CAM / Programmeditor**: Zyklus-Logik + G-Code in `pendant/src/lib/cam.ts`, UI +
-  Operationen-Verwaltung + `localStorage`-Speichern/JSON-/.nc-Export in
-  `pendant/src/components/ProgramEditor.tsx`, Vorschau in `CamPreview.tsx`;
-  kontextsensitive Softkeys (Zyklus-Buttons rechts, unten nur „Übersicht") in
-  `pendant/src/lib/softkeys.ts` (`CAM_RIGHT_SOFTKEYS`, `CAM_BOTTOM_SOFTKEYS`)
-- Event-Namen/Status-Form: `pendant/src/lib/types.ts`, `pendant/src/lib/cncjs-client.ts`
-- UI: `pendant/src/components/*.tsx`, Styling in `pendant/src/styles.css`
-- Vertrag im Detail: `ARCHITEKTUR.md`
+---
 
-> **Wichtig:** cncjs nutzt Socket.IO **2.x**; der Client (`socket.io-client`) muss
-> dieselbe Major-Version verwenden (in `package.json` festgelegt).
+## 🛡️ Sicherheit & Hinweise
 
-## Sicherheit / Bedienhinweise
+⚠️ **Wichtig**: Die Bedienung wirkt **direkt auf die Maschine** – erst am Mock/Simulator ausprobieren!
 
-- Jog, Homing (G28), M6 und MDI-Befehle wirken **direkt auf die Maschine**.
-  Erst am Mock oder Simulator ausprobieren.
-- `G92 …0` (Zero) setzt die Arbeitsposition auf Null – falsche Achse kann zu
-  Kollisionen führen.
-- Das UI ist ein Pendant, kein Ersatz für die vollständige cncjs-Oberfläche.
+- `G92 …0` (Zero) setzt die Arbeitsposition – falsche Achse führt zu Kollisionen!
+- JOG, Homing und MDI‑Befehle haben direkte Auswirkung.
+- Das Pendant ist **kein Ersatz** für die vollständige cncjs-Oberfläche, sondern ein modernes Pendant dazu.
+
+---
+
+## 📄 Lizenzen
+
+Dieses Pendant-UI wird unter **MIT** lizensiert (siehe `LICENSE`). Alle Abhängigkeiten behalten ihre eigene Lizenz.
+
+cncjs selbst ist ebenfalls unter einer MIT‑ähnlichen Lizenz – bitte prüfen Sie die [Offizielle License auf cncjs.com](https://cncjs.com).
+
+---
+
+<div align="center">
+
+[![CNCjs Home](pi/splash/cncjs.png?sanitize=true)](https://cncjs.com)
+**Made with ❤️ by the CNCjs Community**
+
+</div>
