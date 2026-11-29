@@ -1,0 +1,57 @@
+#!/bin/bash
+# CNCjs-Pro – Installation auf dem Raspberry Pi direkt aus GitHub.
+# Aufruf auf dem Pi (als root, z. B. via sudo):
+#   curl -fsSL https://raw.githubusercontent.com/Eguf72/CNCjs-pro/main/pi/raspi/bootstrap.sh | sudo bash -s --
+# Optional Repo/Branch überschreiben:
+#   … | sudo bash -s -- https://github.com/Eguf72/CNCjs-pro.git main
+#
+# Macht automatisch:
+#   1) apt-Grundpakete (git, Node.js, Chromium, X, Plymouth …)
+#   2) Repo nach /opt/cncjs-pro klonen (bzw. aktualisieren bei Update)
+#   3) Pendant bauen (npm install + build:mount auf dem Pi)
+#   4) komplette Einrichtung über pi/raspi/setup-pi.sh
+#      (CNCjs-Dienst, Kiosk-Chromium Vollbild, Plymouth-Splash mit
+#       CNCjs-Logo, CNCjs-Pro-Secret in ~/.cncrc + Pendant-Config)
+set -eu
+
+GITHUB_URL="${1:-https://github.com/Eguf72/CNCjs-pro.git}"
+GITHUB_BRANCH="${2:-main}"
+APP_DIR=/opt/cncjs-pro
+
+if [ "$(id -u)" != "0" ]; then
+  echo "Bitte als root ausführen (z. B.: curl … | sudo bash -s --)."
+  exit 1
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+echo "→ apt-Pakete …"
+apt-get update -y
+apt-get install -y --no-install-recommends git nodejs npm build-essential curl rsync \
+  chromium xserver-xorg xserver-xorg-video-fbdev xinit x11-xserver-utils unclutter-xfixes \
+  plymouth plymouth-themes sudo
+
+echo "→ Repository holen ($GITHUB_URL @$GITHUB_BRANCH) …"
+CLONE_URL="$GITHUB_URL"
+if [ -n "${GITHUB_TOKEN:-}" ]; then
+  # Privates Repo: Token in die HTTPS-Clone-URL
+  CLONE_URL="https://${GITHUB_TOKEN}@github.com/${GITHUB_URL#https://github.com/}"
+fi
+if [ -d "$APP_DIR/.git" ]; then
+  git -C "$APP_DIR" fetch origin "$GITHUB_BRANCH"
+  git -C "$APP_DIR" reset --hard "origin/$GITHUB_BRANCH"
+else
+  rm -rf "$APP_DIR.tmp"
+  git clone --depth 1 --branch "$GITHUB_BRANCH" "$CLONE_URL" "$APP_DIR.tmp"
+  rm -rf "$APP_DIR"
+  mv "$APP_DIR.tmp" "$APP_DIR"
+fi
+
+echo "→ Pendant bauen (dauert einige Minuten auf dem Pi) …"
+npm --prefix "$APP_DIR/pendant" install
+npm --prefix "$APP_DIR/pendant" run build:mount
+[ -f "$APP_DIR/pendant/dist/index.html" ] || { echo "Build fehlgeschlagen."; exit 1; }
+
+echo "→ Grundkonfiguration (CNCjs-Dienst, Kiosk, Splash) …"
+export APP_DIR
+export BUILD_PENDANT=0
+exec bash "$APP_DIR/pi/raspi/setup-pi.sh"

@@ -1,0 +1,777 @@
+:root {
+  --bg: #15181c;
+  --panel: #1d2126;
+  --panel-2: #262b32;
+  --border: #39414b;
+  --text: #e8edf1;
+  --muted: #9aa7b2;
+  --comment: #6a747f;
+  --teal: #00a99d;
+  --blue: #2b6cb0;
+  --blue-dark: #1f4e79;
+  --red: #c0392b;
+  --red-dark: #96281b;
+  --amber: #e0a800;
+  --green: #2ea043;
+  --warn: #d29922;
+  --err: #f85149;
+  --radius: 10px;
+  --gap: 12px;
+  --panel-head-h: 46px;
+  --lower-h: 643px;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.kiosk { display: flex; flex-direction: column; height: 100vh; }
+
+/* ---------- Topbar (Siemens-Look) ---------- */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 16px;
+  background: #0f1317;
+  border-bottom: 3px solid var(--teal);
+}
+.topbar-left { display: flex; align-items: center; gap: 14px; }
+.mode-chip {
+  background: var(--green); color: #06210f;
+  font-weight: 700; font-size: 14px; letter-spacing: 1px;
+  padding: 4px 10px; border-radius: 4px;
+}
+.mode-chip.active { background: var(--amber); color: #241a00; }
+.brand { font-weight: 800; font-size: 22px; letter-spacing: 0.5px; color: var(--teal); }
+.brand span { color: #d7e3ea; }
+.topbar-right { display: flex; align-items: center; gap: 18px; }
+.conn { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.dot { width: 11px; height: 11px; border-radius: 50%; background: var(--warn); }
+.dot-ok .dot { background: var(--green); }
+.dot-err .dot { background: var(--err); }
+.topbar-item { display: flex; flex-direction: column; line-height: 1.15; }
+.topbar-item label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.topbar-item b { font-size: 14px; }
+.topbar-clock { font-variant-numeric: tabular-nums; font-size: 18px; color: var(--muted); }
+
+/* ---------- Hauptlayout ---------- */
+.main {
+  flex: 1; min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--gap);
+  padding: var(--gap);
+}
+.content {
+  grid-column: 1; grid-row: 1;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: var(--gap);
+  min-height: 0;
+  position: relative;
+}
+/* Im tools-View ist die .tool-list das einzige Kind: eine einzige volle
+   Reihe ohne Gap, damit die Fenster-Unterkante exakt auf Höhe der rechten
+   Softkey-Spalte (und damit gleich weit von der unteren Button-Leiste) liegt. */
+.content.is-tools { grid-template-rows: minmax(0, 1fr); gap: 0; }
+.dro-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+  align-items: stretch;
+}
+.dro-row > .panel { height: 100%; }
+
+/* ---------- Panels ---------- */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: flex; flex-direction: column;
+  min-height: 0; overflow: hidden;
+}
+.panel-head {
+  display: flex; align-items: center; justify-content: flex-start;
+  gap: 12px;
+  padding: 7px 12px;
+  min-height: var(--panel-head-h);
+  font-size: 13px; font-weight: 700; letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.panel-head .panel-head-meta { text-transform: none; font-weight: 500; margin-left: auto; }
+.panel-head > .btn { margin-left: 12px; flex: none; min-height: 0; padding: 4px 12px; font-size: 12px; font-weight: 700; line-height: 1.4; }
+/* Kopfzeigen-Bestandteile ohne Meta (z. B. WKS/MKS am Position-Fenster) rechts */
+.panel-head > .seg { margin-left: auto; }
+.panel-head.blue { background: var(--blue-dark); color: #eaf2fa; }
+.panel-head-meta { font-weight: 500; text-transform: none; letter-spacing: 0; color: #cfe0f0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 70%; }
+.seg { display: flex; gap: 16px; }
+.seg-btn {
+  min-width: 44px; min-height: 32px; padding: 3px 8px;
+  border-radius: 6px; border: 1px solid rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.08); color: #eaf2fa;
+  font-size: 12px; cursor: pointer;
+}
+.seg-btn.active { background: #fff; color: var(--blue-dark); border-color: #fff; }
+
+/* ---------- DRO ---------- */
+.dro-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+/* X/Y/Z als große Haupt-Zeilen (füllen den verbleibenden Platz) */
+.dro-main { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 6px; }
+/* A/B und C teilen sich eine gemeinsame Zeile, kleiner gehalten */
+.dro-rot { display: flex; gap: 6px; }
+.dro-rot .dro-cell { flex: 1; }
+
+.dro-cell { display: flex; align-items: center; justify-content: space-between; background: var(--panel-2); border-radius: 6px; padding: 6px 12px; }
+.dro-cell.off { background: var(--panel); }
+.dro-cell.off .dro-axis,
+.dro-cell.off .dro-val,
+.dro-cell.off .dro-rest { color: var(--muted); opacity: 0.45; }
+.dro-axis { font-size: 18px; font-weight: 800; color: var(--teal); min-width: 30px; }
+.dro-val-wrap { display: flex; flex-direction: column; align-items: flex-end; }
+.dro-val { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 30px; font-variant-numeric: tabular-nums; line-height: 1; }
+.dro-val-edit { cursor: pointer; }
+.dro-val-edit:hover { color: #fff; text-decoration: underline dotted; }
+.dro-hint { font-size: 9px; color: var(--muted); opacity: 0.7; height: 10px; line-height: 10px; text-align: right; }
+.dro-edit { display: flex; align-items: center; gap: 6px; }
+.dro-edit-input { width: 130px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 26px; font-weight: 700; padding: 2px 8px; border: 1px solid var(--blue); border-radius: 6px; background: #0b1016; color: #fff; }
+.dro-main .dro-edit-input { width: 160px; font-size: 30px; }
+.dro-edit-ok, .dro-edit-cancel { min-width: 34px; min-height: 34px; padding: 2px 8px; font-size: 15px; font-weight: 700; border-radius: 6px; }
+.dro-edit-ok { border-color: rgba(46, 204, 113, 0.6); background: rgba(46, 204, 113, 0.2); color: #d9ffe8; }
+.dro-edit-cancel { border-color: rgba(231, 76, 60, 0.6); background: rgba(231, 76, 60, 0.18); color: #ffe3de; }
+/* Restweg = Zielposition − aktuelle Position (klein, dezent, pro Achse) */
+.dro-rest { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.25; }
+
+/* Haupt-Achsen X/Y/Z: deutlich größer */
+.dro-main .dro-axis { font-size: 24px; }
+.dro-main .dro-val { font-size: 40px; }
+.dro-main .dro-rest { font-size: 20px; }
+/* Rotatorische A/B + C: in einer Zeile, kleiner */
+.dro-rot .dro-axis { font-size: 16px; min-width: 36px; }
+.dro-rot .dro-val { font-size: 24px; }
+.dro-rot .dro-rest { font-size: 11px; }
+
+/* ---------- T,F,S ---------- */
+.tfs-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; justify-content: space-around; }
+.tfs-row { display: flex; align-items: baseline; justify-content: space-between; background: var(--panel-2); border-radius: 6px; padding: 6px 12px; }
+.tfs-row span { font-size: 16px; font-weight: 700; color: var(--teal); }
+.tfs-row b { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 20px; font-weight: 600; }
+.tfs-tool {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 16px;
+  row-gap: 3px;
+  align-items: center;
+}
+.tfs-tool .tfs-tool-no {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  font-size: 30px;
+}
+.tfs-tool .tfs-tool-no-label { color: var(--teal); font-weight: 800; margin-right: 24px; font-size: 30px; }
+.tfs-tool-name {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  min-width: 0;
+  font-style: normal; font-size: 15px; font-weight: 600;
+  color: var(--muted);
+  text-align: right;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tfs-tool-dia {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px;
+  color: var(--text);
+}
+
+/* F / S1 – nach Vorbild der T-Zeile: großes tealfarbenes Label + großer Wert */
+.tfs-val { align-items: center; }
+.tfs-val .tfs-val-label { color: var(--teal); font-weight: 800; font-size: 30px; }
+
+/* F / S1 zweizeilig: oben programmierter Wert, unten Override-% */
+.tfs-val-two {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 16px;
+  row-gap: 3px;
+  align-items: center;
+}
+.tfs-val-two .tfs-val-label {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: center;
+}
+.tfs-val-two .tfs-val-main {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  font-size: 30px;
+  font-weight: 600;
+}
+.tfs-val-two .tfs-val-sub {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* ---------- G-Code-Ansicht (blau) ---------- */
+.gcode-body {
+  flex: 1; overflow-y: auto;
+  background: #10151b;
+  padding: 6px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 16px; line-height: 1.5;
+}
+.gcode-line { display: flex; gap: 10px; padding: 1px 8px; border-radius: 4px; white-space: pre-wrap; }
+.gcode-no { color: var(--muted); width: 42px; flex: none; text-align: right; }
+.gcode-text { color: #cfe0f0; }
+.gcode-line.active { background: var(--blue); }
+.gcode-line.active .gcode-no, .gcode-line.active .gcode-text { color: #fff; font-weight: 700; }
+/* Nächstes Block im Einzelsatz-Modus: gelbe Seitenleiste + dezent getönt. */
+.gcode-line.next { background: rgba(224, 168, 0, 0.10); box-shadow: inset 3px 0 0 var(--amber); }
+.gcode-line.active.next { background: var(--blue); box-shadow: inset 3px 0 0 var(--amber); }
+.middle {
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  min-height: 0;
+  height: var(--lower-h);
+}
+.middle.with-jog { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+.panel-body { padding: 12px; overflow-y: auto; min-height: 0; flex: 1; }
+.panel-head.amber { background: var(--amber); color: #241a00; }
+.panel-close {
+  background: rgba(0, 0, 0, 0.18); color: inherit; border: none; border-radius: 6px;
+  width: 30px; height: 30px; font-size: 20px; line-height: 1; cursor: pointer;
+}
+.jog-panel { min-height: 0; }
+.jog-panel .panel-body { max-width: 720px; width: 100%; margin: 0 auto; }
+.jog-override { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
+.coolant { display: flex; gap: 8px; }
+.coolant .btn { flex: 1; }
+.gcode-empty { color: var(--muted); padding: 14px; }
+
+/* ---------- Programm-Info ---------- */
+.program-info { gap: 8px; padding: 5px 10px; min-height: 0; }
+.pi-row { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.pi-item { display: flex; flex-direction: column; line-height: 1.2; gap: 2px; }
+.pi-item label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.pi-item b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.pi-progress { min-width: 96px; }
+.pi-spacer { flex: 1; }
+.progress { height: 13px; background: var(--panel-2); border-radius: 999px; overflow: hidden; }
+.progress-bar { height: 100%; background: var(--blue); transition: width 0.2s; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  min-height: 44px; padding: 8px 14px;
+  border-radius: 8px; border: 1px solid var(--border);
+  background: var(--panel-2); color: var(--text);
+  font-size: 15px; font-weight: 600; cursor: pointer;
+  touch-action: manipulation;
+}
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn-small { min-height: 36px; font-size: 13px; padding: 4px 10px; }
+.btn-go { background: var(--green); border-color: var(--green); color: #fff; }
+.btn-stop { background: var(--err); border-color: var(--err); color: #fff; }
+.btn-pause { background: var(--warn); border-color: var(--warn); color: #111; }
+.btn-resume { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+/* ---------- Softkeys ---------- */
+.softkeys-right { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.softkeys-bottom { grid-column: 1 / -1; grid-row: 2; display: flex; gap: 8px; }
+.softkey {
+  flex: 1;
+  min-height: 56px;
+  border-radius: 8px;
+  border: 1px solid #1c2126;
+  background: linear-gradient(180deg, #3d454f, #2b323b 55%, #22282f);
+  color: #e8edf1;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  /* Beschriftung darf umbrechen (z. B. „Bohrbild Kreis", „Gewinde Fräsen"). */
+  text-align: center;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.1;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 4px rgba(0,0,0,0.4);
+  touch-action: manipulation;
+}
+.softkey:active { transform: translateY(1px); }
+.softkey.active { outline-offset: -2px; filter: brightness(1.15); }
+.softkey-bottom { min-height: 60px; }
+/* Unbesetztes Feld: nur die Graphit-Fläche, abgedunkelt, keine Funktion. */
+.softkey-empty {
+  cursor: default;
+  opacity: 0.55;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.softkey-empty:active { transform: none; }
+.softkey:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  filter: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.softkey:disabled:active { transform: none; }
+/* Tone classes - base border color, active state adds colored border via inline styles */
+.softkey-green:active{ transform: translateY(1px); }
+.softkey-amber:active{ transform: translateY(1px); }
+
+
+/* ---------- Overlay / Panels ---------- */
+.overlay {
+  position: absolute; inset: 0; z-index: 20;
+  background: rgba(0, 0, 0, 0.55);
+  display: grid; place-items: center;
+  padding: 16px;
+}
+.overlay-panel {
+  width: min(720px, 100%); max-height: 100%;
+  display: flex; flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 18px 50px rgba(0,0,0,0.6);
+  overflow: hidden;
+}
+.overlay-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px;
+  min-height: var(--panel-head-h);
+  background: var(--blue-dark); color: #fff;
+  font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;
+}
+.tone-amber .overlay-head { background: var(--amber); color: #241a00; }
+.overlay-close {
+  background: rgba(0,0,0,0.25); color: inherit;
+  border: none; border-radius: 6px; width: 34px; height: 34px;
+  font-size: 22px; line-height: 1; cursor: pointer;
+}
+.overlay-body { padding: 14px; overflow-y: auto; }
+.placeholder { color: var(--muted); text-align: center; padding: 24px; line-height: 1.6; }
+.placeholder code { color: var(--teal); }
+
+/* ---------- Jog ---------- */
+.jog { display: flex; flex-direction: column; gap: 12px; }
+.jog-steps { display: flex; gap: 6px; flex-wrap: wrap; }
+.jog-steps .seg-btn {
+  border-color: var(--border); background: var(--panel-2); color: var(--text);
+}
+.jog-steps .seg-btn.active { background: var(--amber); border-color: var(--amber); color: #241a00; }
+.jog-body { display: flex; gap: 12px; }
+.dpad { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 8px; }
+.jog-btn {
+  min-height: 60px; font-size: 20px; font-weight: 700;
+  border-radius: 10px; border: 1px solid var(--border);
+  background: var(--panel-2); color: var(--text); cursor: pointer;
+  touch-action: none;
+}
+.jog-z { display: flex; flex-direction: column; gap: 8px; width: 110px; }
+.jog-row { display: flex; align-items: center; gap: 10px; }
+.jog-row label { color: var(--muted); }
+.jog-row input { flex: 1; min-height: 44px; font-size: 16px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 4px 10px; }
+.jog-actions { display: flex; flex-direction: column; gap: 8px; }
+.zero-group { display: flex; gap: 8px; }
+.zero-group .btn { flex: 1; }
+.hint { color: var(--warn); font-size: 13px; }
+
+/* ---------- MDI (ersetzt im mittleren Bereich das Programm-Fenster) ---------- */
+/* Einfacher Texteditor: eine Spalte, jede Zeile ein G-Code-Befehl. */
+.mdi {
+  display: flex; flex-direction: column; gap: 8px;
+  flex: 1; min-height: 0; padding: 12px;
+}
+/* Overlay-Editor: farbige, nicht-bearbeitbare Ebene (pre) hinter einem
+   transparenten Textfeld (textarea) – so lassen sich Kommentar-Zeilen
+   einzeln einfärben. Beide Ebenen teilen Typografie/Abstand exakt. */
+.mdi-editor-wrap {
+  position: relative;
+  flex: 1; min-height: 0;
+  background: #10151b;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.mdi-editor-wrap:focus-within { border-color: var(--blue); }
+.mdi-highlight,
+.mdi-input {
+  position: absolute; inset: 0;
+  margin: 0; padding: 10px;
+  border: none;
+  width: 100%; height: 100%;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 16px; line-height: 1.5;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  tab-size: 4;
+  box-sizing: border-box;
+}
+.mdi-highlight {
+  color: var(--text);
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+.mdi-input {
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text);
+  resize: none;
+  overflow: auto;
+  z-index: 1;
+}
+.mdi-input:focus { outline: none; }
+/* Auswahl bleibt sichtbar, obwohl der Text selbst transparent ist */
+.mdi-input::selection { background: rgba(43, 108, 176, 0.35); }
+/* Kommentar-Zeilen dunkler grau */
+.mdi-comment { color: var(--comment); }
+.gcode-comment { color: var(--comment); }
+.mdi-busy { color: var(--warn); font-size: 13px; }
+
+/* ---------- Werkzeug ---------- */
+.tool { display: flex; flex-direction: column; gap: 12px; }
+.tool-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.btn-tool {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  min-height: 64px; padding: 8px 12px; text-align: left;
+}
+.btn-tool .tool-no { font-size: 18px; font-weight: 800; }
+.btn-tool .tool-name {
+  font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.15;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.btn-tool .tool-dia {
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: var(--teal);
+}
+.btn-tool.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn-tool.active .tool-name { color: #dbe6f2; }
+.btn-tool.active .tool-dia { color: #fff; }
+
+/* ---------- CAM / Programmeditor ---------- */
+.cam { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; }
+.cam-head { gap: 8px; }
+.cam-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cam-toolbar .cam-field { min-width: 150px; }
+.cam-spacer { flex: 1; }
+.cam-message { color: var(--ok); font-size: 13px; }
+.cam-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-height: 0; }
+.cam-left { display: flex; flex-direction: row; gap: 8px; min-height: 0; }
+.cam-preview-panel { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.cam-preview-box { flex: 1; min-height: 0; padding: 6px; background: #0b0f14; }
+.cam-preview { width: 100%; height: 100%; display: block; }
+.sim25d { width: 100%; height: 100%; min-height: 0; display: block; overflow: hidden; border-radius: 6px; }
+.sim25d canvas { width: 100% !important; height: 100% !important; display: block; }
+.sim2d { width: 100%; height: 100%; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; }
+.sim2d-view { min-height: 0; display: flex; flex-direction: column; background: #0b1016; border: 1px solid #1f2a36; border-radius: 6px; overflow: hidden; }
+.sim2d-view:first-child { grid-row: 1 / span 2; }
+.sim2d-title { padding: 4px 8px; font-size: 11px; color: #9fb2c7; background: #121922; border-bottom: 1px solid #1f2a36; }
+.sim2d-canvas { width: 100%; height: 100%; flex: 1; min-height: 0; display: block; object-fit: contain; }
+
+/* Einstellungs-Seite */
+.settings-view .panel-body { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.set-tabs { display: flex; gap: 6px; margin-right: 12px; }
+.set-tab { min-height: 30px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
+.set-tab.selected { border-color: var(--blue); color: #fff; background: rgba(43, 108, 176, 0.35); }
+.set-body { flex: 1; min-height: 0; display: flex; gap: 10px; padding: 10px; }
+.set-list { flex: 1 1 auto; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.set-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); cursor: pointer; text-align: left; }
+.set-row.selected { border-color: var(--blue); background: rgba(43, 108, 176, 0.2); }
+.set-name { font-weight: 700; font-size: 15px; }
+.set-sub { color: var(--muted); font-size: 13px; flex: 1; }
+.set-form { width: 340px; flex: none; border-left: 1px solid #1f2a36; padding-left: 12px; overflow-y: auto; display: grid; grid-template-columns: 1fr; gap: 9px; align-content: start; }
+.set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.set-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.set-check input { width: 20px; height: 20px; }
+.set-cmd { min-height: 84px; resize: vertical; }
+.set-info { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+
+/* Onscreen-Nummernpad */
+.numpad { position: fixed; z-index: 9999; display: grid;
+  grid-template-columns: repeat(3, 62px); gap: 6px; padding: 10px;
+  background: rgba(18, 25, 34, 0.97); border: 1px solid #2f4a6e; border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55); touch-action: manipulation;
+  width: 216px; box-sizing: border-box; }
+.np-display { grid-column: 1 / -1; min-height: 34px; text-align: right; padding: 4px 10px;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 20px;
+  font-weight: 700; color: #fff; background: #0b1016; border: 1px solid #24364e; border-radius: 6px; }
+.np-key { min-height: 44px; font-size: 20px; font-weight: 700; color: #e8edf1;
+  border: 1px solid #2c3b4e; border-radius: 8px; background: linear-gradient(180deg, #38414c, #242c35); }
+.np-key:active { background: #46566a; }
+.np-ok { grid-column: 1 / -1; min-height: 44px; font-size: 15px; font-weight: 700;
+  color: #d9ffe8; border: 1px solid rgba(46, 204, 113, 0.6); border-radius: 8px;
+  background: rgba(46, 204, 113, 0.22); }
+
+/* Antast-Fenster (Programm-Fenster-Ersatz) */
+.probe-window { display: flex; flex-direction: column; min-height: 0; }
+.probe-body { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 10px; }
+.probe-form { width: 380px; flex: none; display: grid; gap: 9px; align-content: start; }
+.probe-position { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.probe-pos { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
+.probe-axis { font-size: 20px; font-weight: 700; color: var(--teal); }
+.probe-pos-val { font-family: var(--font-mono, monospace); font-size: 30px; font-weight: 700; }
+.probe-start { min-height: 64px; font-size: 20px; font-weight: 700; border-color: rgba(46, 204, 113, 0.6); background: rgba(46, 204, 113, 0.22); color: #d9ffe8; }
+.probe-start:disabled { opacity: 0.4; }
+.set-log { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; }
+.set-log .log { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.set-log .log .log-box { overflow-y: auto; }
+.set-row-key { display: flex; justify-content: space-between; gap: 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); font-size: 14px; }
+
+/* Zyklus-Parameterfenster: Grafik + Feldliste (Prinzip Zyklusbild) */
+.cam-param-help { display: flex; gap: 8px; width: 100%; height: 100%; min-height: 0; }
+.cam-cycle-help { flex: 1 1 auto; min-width: 0; min-height: 0; background: #0b1016; border: 1px solid #1f2a36; border-radius: 6px; overflow: hidden; }
+.cam-cycle-help svg { width: 100%; height: 100%; display: block; cursor: crosshair; }
+.cam-param-help > .cam-form { width: 300px; flex: none; height: 100%; overflow-y: auto; padding-left: 10px; border-left: 1px solid #1f2a36; display: grid; grid-template-columns: 1fr; gap: 9px; align-content: start; padding: 10px 10px 10px 12px; }
+.cam-param-help > .cam-form .cam-sep { background: #2a3646; }
+.cam-param-help > .cam-form .cam-field { display: grid; grid-template-columns: 1fr; gap: 3px; font-size: 13px; }
+.cam-param-help > .cam-form .cam-field input,
+.cam-param-help > .cam-form .cam-field select { min-height: 30px; font-size: 14px; padding: 3px 8px; text-align: right; }
+.cam-param-help > .cam-form .cam-draft-note { grid-column: 1 / -1; }
+.btn-sim-toggle { padding: 2px 10px; font-size: 12px; line-height: 1.4; }
+.cam-bg { fill: #0b0f14; }
+.cam-shape { fill: none; stroke: #4a90d9; stroke-width: 0.4; }
+.cam-rapid { stroke: #5b6672; stroke-width: 0.25; stroke-dasharray: 1.5 1; }
+.cam-cut { fill: none; stroke: #2ea043; stroke-width: 0.45; }
+.cam-ops { width: 720px; flex: none; display: flex; flex-direction: column; min-height: 0; }
+.cam-ops-list { overflow-y: auto; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 4px; padding: 8px; }
+.cam-op { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); cursor: pointer; text-align: left; }
+.cam-op.selected { border-color: var(--blue); background: rgba(43, 108, 176, 0.2); }
+.cam-op-type { font-weight: 700; font-size: 17px; }
+.cam-op-sub { color: var(--muted); font-size: 15px; flex: 1; }
+.cam-op-toggle { font-size: 13px; color: var(--teal); }
+.cam-params { min-height: 0; overflow-y: auto; }
+.cam-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; }
+/* Hinweis beim offenen Parameter-Entwurf (neue Operation, noch nicht
+   übernommen): vollbreit über dem Formular, farblich hervorgehoben. */
+.cam-draft-note { grid-column: 1 / -1; background: rgba(224, 168, 0, 0.14); border: 1px solid var(--warn); color: var(--warn); font-size: 12px; padding: 6px 8px; border-radius: 8px; }
+.cam-field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.cam-field input, .cam-field select { min-height: 38px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 4px 8px; font-size: 14px; }
+.cam-sep { grid-column: 1 / -1; height: 1px; background: var(--border); margin: 4px 0; }
+.cam-sep-v { width: 1px; align-self: stretch; background: var(--border); margin: 2px 2px; }
+
+/* ---------- Kreistasche-Hilfe (ersetzt Preview): Querschnitt-Ansicht ---------- */
+.pocket-help { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+.pocket-help > .panel-head { flex: 0 0 auto; }
+.pocket-help-body { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; padding: 6px; }
+.pocket-help-svg { flex: 1 1 0; min-height: 0; width: 100%; height: 100%; max-height: 100%; display: block; background: #0b1016; border: 1px solid var(--border); border-radius: 6px; }
+.help-stock { fill: #1c2632; stroke: #455668; stroke-width: 0.35; }
+.help-pocket { fill: #0f1820; stroke: #6aa3d8; stroke-width: 0.45; }
+.help-surface { stroke: #74899d; stroke-width: 0.4; }
+.help-centerline { stroke: #486785; stroke-width: 0.3; stroke-dasharray: 2.5 1.4 0.7 1.4; }
+.help-zline { stroke-width: 0.35; stroke-dasharray: 2 1.5; }
+.help-zline.safe { stroke: #d4a24e; }
+.help-zline.start { stroke: #5fb3b3; }
+.help-ext { stroke: #748a9d; stroke-width: 0.25; }
+.help-dim { stroke: #e0a040; stroke-width: 0.38; }
+.help-arrow { fill: #e0a040; }
+.help-arrow-fill { fill: #e0a040; }
+.help-dim-label { font-size: 4.2px; fill: #edf3f8; font-weight: 500; paint-order: stroke; stroke: #0b1016; stroke-width: 1.2px; stroke-linejoin: round; }
+.help-note { font-size: 4px; fill: #b8c9d8; font-weight: 400; }
+.help-note-small { font-size: 3.4px; fill: #93a7b8; font-weight: 400; }
+.help-pass { stroke: #84bcbc; stroke-width: 0.35; }
+.cam-output { min-height: 0; }
+.cam-output .cam-code { flex: 1; }
+.cam-code { width: 100%; height: 100%; min-height: 110px; background: #07090c; color: #cfe0f0; border: none; border-radius: 8px; padding: 8px 10px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.45; resize: none; }
+
+/* ---------- Werkzeugliste (Vollbild) ---------- */
+.tool-list { min-height: 0; }
+.tool-table {
+  width: 100%; border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+/* Kopfzeile: die Ausrichtung kommt pro Spalte aus den .col-* Klassen, damit
+   Bezeichnung und Werte über genau der gleichen Spaltenachse liegen. */
+.tool-table thead th {
+  padding: 8px 12px;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; background: var(--panel); z-index: 1;
+  white-space: nowrap;
+}
+.tool-table td {
+  padding: 10px 12px; font-size: 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+/* Die ganze Zeile ist klickbar (Cursor-Setzen). */
+.tool-row { cursor: pointer; }
+.tool-row:hover { background: rgba(255,255,255,0.04); }
+.tool-row.active { background: var(--blue); color: #fff; }
+.tool-row.active .col-name { color: #dbe6f2; }
+
+/* Spaltenbreiten und -ausrichtung.
+   Wichtig: <th> ist standardmäßig zentriert, <td> links – deshalb
+   wird die Ausrichtung pro Spalte explizit gesetzt, damit Kopf- und
+   Datenzeile exakt übereinander liegen. */
+.col-id  { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: var(--muted); width: 72px; text-align: left; }
+.col-t   { font-weight: 800; width: 56px; text-align: center; }
+.col-pic { width: 44px; text-align: center; color: var(--teal); }
+.col-name { min-width: 0; text-align: left; }
+.col-num {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  text-align: right; width: 64px;
+}
+/* L-Spalte breiter: ein Wert wie „123,456" (3 Ziffern vor + 3 hinter dem
+   Komma) braucht ~95px (inkl. Padding + Spaltenrand). 100px = 5px Spielraum.
+   Betrifft NUR L, nicht die anderen Zahlen-Spalten (Ø/R/Z/G bleiben 64px). */
+.tool-table .col-l { width: 100px; }
+/* Zahlen-Spalten (L, Ø, R, Z, G) als dezenter hellerer Graustreifen,
+   ein bisschen heller als der Panel-Hintergrund (#1d2126). */
+.tool-table td.col-num { background: #242a31; }
+/* Kopfzeile: Zahlenspalten bekommen denselben Ton, damit der Streifen
+   von Kopf bis Daten durchgehend ist. */
+.tool-table thead th.col-num { background: #242a31; }
+/* In der aktiven (blauen) Zeile wird der Graustreifen aufgehoben,
+   damit die blaue Hervorhebung durchscheint. */
+.tool-row.active td.col-num { background: transparent; }
+/* Gleiche Spaltentrennung über die ganze Tabelle: jede Spalte außer der
+   ersten (ID) bekommt eine breite linke Kante in Panel-Hintergrundfarbe,
+   sodass alle Spalten (ID | T | Piktogramm | Name | L | Ø | R | Z | G)
+   wie getrennte Fliesen mit Hintergrund-Farben-Zwischenraum wirken.
+   Gilt auch in der aktiven Zeile – dort bildet die dunkle Kante eine Rille
+   auf dem blauen Hintergrund. */
+.tool-table td:not(:first-child),
+.tool-table thead th:not(:first-child) {
+  border-left: 3px solid var(--panel);
+}
+/* Aktive Zeile: Werte + Symbol werden hell */
+.tool-row.active .col-id,
+.tool-row.active .col-t,
+.tool-row.active .col-num { color: #fff; }
+.tool-row.active .col-pic { color: #fff; }
+/* Piktogramm in der Zeile mittig ausrichten */
+.col-pic svg { display: block; margin: 0 auto; }
+/* Kopfzeilen-Bezeichnungen mittig in ihrer Spalte. „Name" bleibt links
+   (wie zuvor). ID und die Zahlenspalten L/Ø/R/Z/G waren randbündig; T und
+   Piktogramm sind ohnehin schon zentriert. Gilt NUR für die Kopfzeile
+   (thead th) – die Datenzeilen behalten ihre Ausrichtung (ID links, Zahlen
+   rechts). */
+.tool-table thead th.col-id,
+.tool-table thead th.col-num { text-align: center; }
+
+/* ---------- Inline-Bearbeitung (aktive Zelle / Eingabefeld) ---------- */
+/* Aktive Zelle (Cursor): dezente Teal-Randung, ohne das Layout zu verschieben
+   (Inbox-Shadow statt Border, damit die 3px-Spaltenrille erhalten bleibt). */
+.tool-table td.cell-cursor {
+  box-shadow: inset 0 0 0 2px var(--teal);
+  background: rgba(0, 169, 157, 0.12);
+}
+.tool-row.active td.cell-cursor {
+  background: rgba(255, 255, 255, 0.20);
+}
+/* Offenes Textfeld: dunkle Zelle mit blauem Rahmen, heller Text. */
+.tool-table td.cell-editing {
+  box-shadow: inset 0 0 0 2px var(--blue);
+  background: #10151b;
+  color: var(--text);
+}
+.tool-table td.cell-editing .col-num { text-align: right; }
+/* Eingabefeld füllt die Zelle, übernimmt Font/Ausrichtung, ohne eigenen
+   Rahmen (der Rahmen kommt über cell-editing). */
+.tool-table td.cell-input,
+.tool-table input.cell-input {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  margin: 0;
+  text-align: inherit;
+  caret-color: var(--blue);
+}
+/* ---------- Werkzeugtyp-Auswahlfenster ---------- */
+.type-picker { display: flex; flex-direction: column; gap: 12px; }
+.type-picker-hint { color: var(--muted); font-size: 13px; }
+.type-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.type-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+.type-picker-item:active { transform: translateY(1px); }
+.type-picker-item .type-picker-icon {
+  display: inline-flex;
+  color: var(--teal);
+}
+.type-picker-item .type-picker-label { font-size: 15px; }
+.type-picker-item.active {
+  border-color: var(--teal);
+  border-width: 2px;
+  background: rgba(0, 169, 157, 0.15);
+  color: #fff;
+}
+.type-picker-item.active .type-picker-icon { color: #fff; }
+
+/* ---------- Override ---------- */
+.override { display: flex; flex-direction: column; gap: 14px; }
+.ov { display: flex; flex-direction: column; gap: 6px; }
+.ov-head { display: flex; justify-content: space-between; }
+.ov-btns { display: flex; align-items: center; gap: 6px; }
+.ov-btns .btn { min-height: 40px; padding: 2px 10px; font-size: 14px; }
+.ov-btns input[type='range'] { flex: 1; }
+
+/* ---------- Protokoll ---------- */
+.log { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+.alarms { display: flex; flex-direction: column; gap: 4px; }
+.alarm-head { display: flex; align-items: center; gap: 10px; }
+.alarm-badge { color: var(--err); font-weight: 700; }
+.alarm-line { color: var(--err); }
+.log-box { flex: 1; overflow-y: auto; background: #0a0d12; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; min-height: 160px; }
+.log-line { white-space: pre-wrap; word-break: break-word; }
+.log-empty { color: var(--muted); }
+
+/* ---------- Zähler ---------- */
+.counter { display: flex; flex-direction: column; gap: 12px; }
+.counter-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.counter-row input { width: 140px; min-height: 44px; font-size: 16px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 4px 10px; }
+.counter-value { font-size: 28px; font-variant-numeric: tabular-nums; }
+.counter-actions { display: flex; gap: 8px; }
+
+.boot { display: grid; place-items: center; height: 100vh; color: var(--muted); font-size: 18px; }
+
+/* ---------- Responsiv ---------- */
+@media (max-width: 1200px) {
+  .dro-row { grid-template-columns: 1fr; }
+  .main { grid-template-columns: minmax(0, 1fr) 92px; }
+}

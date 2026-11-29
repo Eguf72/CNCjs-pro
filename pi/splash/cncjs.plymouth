@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=CNCjs
+Description=CNCjs-Pro Kiosk-Splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/cncjs
+ScriptFile=/usr/share/plymouth/themes/cncjs/cncjs.script

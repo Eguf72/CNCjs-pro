@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+pendant/node_modules/
+
+# Build outputs
+pendant/dist/
+
+# Logs
+*.log
+
+# Archive files
+*.tar.gz
+
+# Environment files
+.env
+
+# GitHub token file
+GitHub.txt
+
+# macOS
+.DS_Store
+
+# Private folder (exclude from public repo)
+_privat_

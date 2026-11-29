@@ -1,0 +1,19 @@
+// CNCjs-Pro Boot-Splash: CNCjs-Logo zentriert auf schwarzem Grund.
+Window.SetBackgroundTopColor(0.0, 0.0, 0.0);
+Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
+
+logo.image = Image("cncjs.png");
+ratio = logo.image.GetHeight() / logo.image.GetWidth();
+max_w = Window.GetWidth() * 0.42;
+logo.image = logo.image.Scale(max_w, max_w * ratio);
+logo.sprite = Sprite(logo.image);
+
+fun position() {
+    logo.x = Window.GetWidth() / 2 - logo.image.GetWidth() / 2;
+    logo.y = Window.GetHeight() / 2 - logo.image.GetHeight() / 2;
+    logo.sprite.SetPosition(logo.x, logo.y, 2);
+}
+position();
+
+Plymouth.SetRefreshFunction(function() { position(); });
+Plymouth.SetQuitFunction(function() { });

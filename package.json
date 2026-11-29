@@ -1,0 +1,15 @@
+{
+  "name": "cncjs-pro",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Eigenes Pendant-UI / Touchscreen-Konsole als Update fuer eine bestehende CNCjs-Installation.",
+  "scripts": {
+    "install-deps": "npm --prefix pendant install",
+    "build": "npm --prefix pendant run build:mount",
+    "dev": "npm --prefix pendant run dev",
+    "typecheck": "npm --prefix pendant run typecheck",
+    "update:install": "node scripts/install.js",
+    "update:uninstall": "node scripts/uninstall.js",
+    "update:package": "node scripts/package-update.js"
+  }
+}

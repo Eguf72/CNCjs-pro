@@ -1,0 +1,9 @@
+{
+  "host": "",
+  "port": 8000,
+  "controllerType": "Grbl",
+  "portPath": "",
+  "baudrate": 115200,
+  "secret": "",
+  "tokenLifetime": "30d"
+}

@@ -1,0 +1,14 @@
+; Beispiel-G-Code fuer den Mock / Test
+G21
+G90
+G0 Z5.0
+G0 X0 Y0
+G1 Z-1.0 F300
+G1 X20.0 F800
+G1 Y20.0
+G1 X0
+G1 Y0
+G0 Z5.0
+G28
+M5
+M30
