@@ -33,8 +33,8 @@ Ein riesiges Dankeschön an das **[CNCjs Team](https://cncjs.com)** für ihre he
 ### 🔧 Pendant-Bedienung (Touchscreen / Tablet)
 
 <div align="center">
-  <img src="pendant/public/siemens-sinutrain-section-functions-article-2-picture.jpg" alt="SINUMERIK Interface Inspiration" width="600">
-  <em>Bild: Inspirationsquelle für das moderne Pendant-UI Design</em>
+  <img src="docs/images/uebersicht.jpeg" alt="CNCjs-pro Pendant: Position (WKS/MKS), T/F/S, JOG und Softkeys" width="800">
+  <em>Hauptbild: Positionsanzeige (WKS/MKS), T/F/S-Override, JOG-Panel und Softkeys</em>
 </div>
 
 - **Topbar** mit Modus-Chip (AUTO/EINZEL), Marke, Status, Port und Datum/Uhrzeit
@@ -149,8 +149,8 @@ CNCjs-pro/
 ### 📍 Positionsanzeige
 
 <div align="center">
-  <img src="kreistasche-1.jpg" alt="Parameter-Eingabe Kreistasche" width="600">
-  <em>Beispiel für Parameter-Eingabe im Siemens-SINUMERIK Stil</em>
+  <img src="docs/images/antasten.jpeg" alt="Positionsanzeige (WKS/MKS) mit T/F/S-Override" width="800">
+  <em>Positionsanzeige: Werkzeugkoordinaten (WKS) / Maschinenkoordinaten (MKS) plus T/F/S-Override</em>
 </div>
 
 - **Maschinenposition** (MKS): Aktuelle Koordinaten des Werkzeugspitzen-Zentrums
@@ -310,7 +310,6 @@ cncjs selbst ist ebenfalls unter einer MIT‑ähnlichen Lizenz – bitte prüfen
 
 <div align="center">
 
-[![CNCjs Home](pi/splash/cncjs.png?sanitize=true)](https://cncjs.com)
 **Made with ❤️ by the CNCjs Community**
 
 </div>
