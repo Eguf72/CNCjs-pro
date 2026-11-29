@@ -11,15 +11,25 @@
 #     Rechner, git-Pull-Updates später per install-over-ssh oder ssh git pull).
 #
 # Optional:
-#   GITHUB_URL=… GITHUB_BRANCH=… …                   anderes Repo/Branch
-#   GITHUB_TOKEN=<token> …                           Token für privates Repo (raw + git clone)
+#   GITHUB_URL=… GITHUB_BRANCH=… …                            anderes Repo/Branch
+#   GitHub-Token aus _privat_/GitHub.txt wird automatisch gelesen.
 set -eu
 
 TARGET="${1:-}"
 GITHUB_URL="${GITHUB_URL:-https://github.com/Eguf72/CNCjs-pro.git}"
 GITHUB_BRANCH="${GITHUB_BRANCH:-main}"
-GITHUB_TOKEN="${GITHUB_TOKEN:-}"
 RAW="https://raw.githubusercontent.com/Eguf72/CNCjs-pro/${GITHUB_BRANCH}/pi/raspi/bootstrap.sh"
+
+# Token automatisch aus dem privaten Ordner (falls vorhanden, gitignored).
+# Das File darf Text enthalten ("GitHub.com Token:" + Token) — extrahiert
+# wird der Token aus der letzten nicht-leeren Zeile, bereinigt um Text.
+GITHUB_TOKEN="${GITHUB_TOKEN:-}"
+TOKEN_FILE="$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)/_privat_/GitHub.txt"
+if [ -z "$GITHUB_TOKEN" ] && [ -f "$TOKEN_FILE" ]; then
+  GITHUB_TOKEN="$(awk 'NF {line=$0} END {print $0}' "$TOKEN_FILE" \
+    | sed -e 's/[^A-Za-z0-9_-]//g' \
+    | grep -E '^(ghp_|gho_|github_pat_|ghs_)' || true)"
+fi
 
 if [ -z "$TARGET" ]; then
   echo "Aufruf: $0 <user@pi-host>   (z. B. $0 pi@192.168.1.42)"
@@ -36,10 +46,11 @@ echo "→ GitHub-Erreichbarkeit: $REACH"
 
 if [ "$REACH" = "200" ]; then
   # Öffentlich (oder Token im Curl): Bootstrap direkt auf dem Pi ausführen.
+  # Token zusätzlich als Argument (arg 3), damit sudo ihn zum Git-Klon durchreicht.
   AUTH=""
-  [ -n "$GITHUB_TOKEN" ] && AUTH="export GITHUB_TOKEN=$GITHUB_TOKEN; "
+  [ -n "$GITHUB_TOKEN" ] && AUTH="GITHUB_TOKEN=$GITHUB_TOKEN "
   echo "→ Installation auf $TARGET starten (GitHub-Quelle)…"
-  ssh -t "$TARGET" "${AUTH} curl -fsSL ${GITHUB_TOKEN:+-H \"Authorization: Bearer \$GITHUB_TOKEN\"} '$RAW' | sudo bash -s -- '$GITHUB_URL' '$GITHUB_BRANCH'"
+  ssh -t "$TARGET" "${AUTH} curl -fsSL ${GITHUB_TOKEN:+-H \"Authorization: Bearer \$GITHUB_TOKEN\"} '$RAW' | sudo bash -s -- '$GITHUB_URL' '$GITHUB_BRANCH' '${GITHUB_TOKEN}'"
   exit 0
 fi
 
@@ -53,7 +64,8 @@ else
 fi
 
 STAGE="$(mktemp -d)"
-rsync -a --exclude node_modules --exclude .git --exclude .DS_Store --exclude 'GitHub.txt' \
+rsync -a --exclude node_modules --exclude .git --exclude .DS_Store \
+  --exclude 'GitHub.txt' --exclude '_privat_' \
   "$ROOT/" "$STAGE/"
 chmod +x "$STAGE/pi/raspi/setup-pi.sh" "$STAGE/pi/kiosk/start-kiosk.sh"
 
@@ -63,7 +75,7 @@ rsync -a --rsync-path="sudo rsync" "$STAGE/" "$TARGET:/opt/cncjs-pro.tmp/"
 rm -rf "$STAGE"
 
 echo "→ Installation auf dem Pi starten …"
-ssh -t "$TARGET" "sudo env APP_DIR=/opt/cncjs-pro.tmp BUILD_PENDANT=1 GITHUB_URL='$CLONE_URL' bash /opt/cncjs-pro.tmp/pi/raspi/setup-pi.sh"
+ssh -t "$TARGET" "sudo env APP_DIR=/opt/cncjs-pro.tmp BUILD_PENDANT=1 bash /opt/cncjs-pro.tmp/pi/raspi/setup-pi.sh"
 
 echo
 echo "✓ Fertig. Der Pi startet neu und zeigt danach im Vollbild-Kiosk das Pendant."

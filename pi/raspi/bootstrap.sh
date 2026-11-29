@@ -16,6 +16,7 @@ set -eu
 
 GITHUB_URL="${1:-https://github.com/Eguf72/CNCjs-pro.git}"
 GITHUB_BRANCH="${2:-main}"
+GITHUB_TOKEN="${3:-${GITHUB_TOKEN:-}}"   # arg 3 = Token (sudo streift Umgebungsvariablen)
 APP_DIR=/opt/cncjs-pro
 
 if [ "$(id -u)" != "0" ]; then
