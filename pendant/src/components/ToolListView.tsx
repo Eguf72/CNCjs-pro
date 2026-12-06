@@ -147,7 +147,13 @@ export default function ToolListView({
     <section className="panel tool-list">
       <div className="panel-head blue">
         <span>Werkzeugliste</span>
-        <span className="panel-head-meta">{tools.length} Werkzeuge</span>
+        <span className="panel-head-meta">
+          {(() => {
+            const sel = tools[cursor.row];
+            const base = `${tools.length} Werkzeuge`;
+            return sel?.no != null ? `${base} · Auswahl: M6 T${sel.no}` : base;
+          })()}
+        </span>
       </div>
 
       <div className="panel-body">

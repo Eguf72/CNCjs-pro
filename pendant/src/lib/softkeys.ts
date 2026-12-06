@@ -26,6 +26,8 @@ export type SoftkeyAction =
   | 'stop'
   | 'coolantToggle'
   | 'file'
+  // CAD / Werkzeugliste (Vollbild) – Werkzeugwechsel aus der Liste:
+  | 'toolChange'
   // Werkzeugliste (Vollbild) – Navigation per Softkey:
   | 'toolPrev'
   | 'toolNext'
@@ -114,9 +116,10 @@ export const BOTTOM_SOFTKEYS: Softkey[] = [
 // Sie ersetzen die Haupt-Softkeys, sobald das Werkzeugliste-Fenster offen ist.
 // Leere Felder (action = null) haben keinen Text und keine Funktion.
 //
-// Linke Spalte: komplett leer (nur Graphit-Flächen).
+// Linke Spalte: komplett leer (nur Graphit-Flächen) — außer Slot 1:
+// Werkzeugwechsel (M6 T<n>) für die Zeile unter dem Cursor.
 export const TOOL_RIGHT_SOFTKEYS: Softkey[] = [
-  { id: 'tr-empty1', label: '', action: null },
+  { id: 'tr-m6', label: 'M6\nWechsel', action: 'toolChange' },
   { id: 'tr-empty2', label: '', action: null },
   { id: 'tr-empty3', label: '', action: null },
   { id: 'tr-empty4', label: '', action: null },

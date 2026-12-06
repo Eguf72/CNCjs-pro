@@ -468,6 +468,16 @@ function Kiosk({ config }: { config: CncjsConfig }) {
         cancelType();
         cancelEdit();
         break;
+      case 'toolChange':
+        // Werkzeugwechsel aus der Werkzeugliste: M6 T<n> für die Zeile unter
+        // dem Cursor. Nur ohne laufendes Programm und nur, wenn die Zeile
+        // eine T-Nummer hat (sonst kein Wechsel möglich).
+        if (busy || editing) break;
+        {
+          const t = tools[cell.row];
+          if (t?.no != null) client.sendMdi(`M6 T${t.no}`);
+        }
+        break;
       case 'runmode':
         // Umschalten Programmlauf ⇄ Einzelsatz (blockweise).
         //
@@ -692,7 +702,13 @@ function Kiosk({ config }: { config: CncjsConfig }) {
                         ? camDraftOpen || camEditOpen
                         : panel === k.action
               }
-              disabled={k.action === 'mdi' && busy}
+              disabled={
+                k.action === 'mdi' && busy
+                  ? true
+                  : k.action === 'toolChange'
+                    ? (busy || editing || tools[cell.row]?.no == null)
+                    : false
+              }
               onClick={() => { if (k.action) onSoftkey(k.action, k.cycle, k.category, k.machining); }}
             />
           ))}
