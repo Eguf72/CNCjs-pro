@@ -126,6 +126,12 @@ export default function ToolListView({
         return <td className={cls('col-num col-l')} {...handlers}>{input ?? num(t.length, 3)}</td>;
       case 'diameter':
         return <td className={cls('col-num')} {...handlers}>{input ?? num(t.diameter, 2)}</td>;
+      case 'pointAngle':
+        return (
+          <td className={cls('col-num')} {...handlers}>
+            {input ?? (t.pointAngle != null ? `${num(t.pointAngle, 1)}°` : '—')}
+          </td>
+        );
       case 'cornerRadius':
         return <td className={cls('col-num')} {...handlers}>{input ?? num(t.cornerRadius, 2)}</td>;
       case 'flutes':
@@ -154,6 +160,7 @@ export default function ToolListView({
               <th className="col-name">Name</th>
               <th className="col-num col-l">L</th>
               <th className="col-num">Ø</th>
+              <th className="col-num" title="Spitzenwinkel (Bohrer-Familie)">W</th>
               <th className="col-num">R</th>
               <th className="col-num">Z</th>
               <th className="col-num">G</th>
@@ -181,6 +188,7 @@ export default function ToolListView({
                 {renderCell(t, i, 5)}
                 {renderCell(t, i, 6)}
                 {renderCell(t, i, 7)}
+                {renderCell(t, i, 8)}
               </tr>
             ))}
           </tbody>
