@@ -39,15 +39,18 @@ Ein riesiges Dankeschön an das **[CNCjs Team](https://cncjs.com)** für ihre he
 
 - **Topbar** mit Modus-Chip (AUTO/EINZEL), Marke, Status, Port und Datum/Uhrzeit
 - **Positionsanzeige**: Werkzeugkoordinaten (WKS) / Maschinenkoordinaten (MKS) plus T/F/S (Tool/Feed/Spindle Override)
+- **Position überschreiben**: Klick auf den Achsenwert → Onscreen-Nummernpad → übernimmt sofort (G92) im aktiven Koordinatensystem (WKS)
 - **G-Code-Vorschau**: Farblich codierte Zeilen mit Syntax-Highlighting, Auto-Scroll und Live-Update während des Laufens
 - **JOG-Bedienung**: D-Pad, Schrittweiten, Feedrate, Homing (G28), Zero-Set – eingebettet rechts neben dem Programm
 - **MDI-Befehle**: Manuelle G-Cod-Eingabe mit Schnellbefehlen und Validierung
+- **Antasten (Werkstück-Tasten)**: Probe-Widget (G38.2–G38.5, TLO/WCS, Tastplatten-Höhe, Rückzug) in einem eigenen Fenster mit Positionsanzeiche
 
 ### 🛠️ Werkzeugverwaltung
 
-- **Werkzeugwechsel**: M6 + T‑Code bis T100
-- **Vollbild-Werkzeugliste** (98 Werkzeuge) mit Inline-Bearbeitung:
-  - 12 Piktogramm-Typen (Schaftfräser, Kugelfräser, Bohrer, Gewindefräser usw.)
+- **Werkzeugwechsel aus der Liste**: Softkey „M6 Wechsel" führt für die Cursor-Zeile `M6 T<n>` aus
+- **Vollbild-Werkzeugliste** (100 Werkzeuge) mit Inline-Bearbeitung:
+  - 12 Piktogramm-Typen (Outline-Stil: Schaftfräser, Kugelfräser, Bohrer, Gewindefräser usw.)
+  - Spalten: L · Ø · **W (Spitzenwinkel, Bohrer-Familie)** · R · Z · G
   - Typ-Auswahl über Piktogramm-Picker
   - Tastaturnavigation und Pfeiltasten für schnelle Bearbeitung
 
@@ -65,9 +68,10 @@ Ein riesiges Dankeschön an das **[CNCjs Team](https://cncjs.com)** für ihre he
 ### 📊 Programmstatus & Monitoring
 
 - **Programm-Info**: Name, Zeilenanzahl, Restlaufzeit, Fortschrittsanzeige (%)
+- **Einzelsatz im Lauf**: „Einzelsatz" hält nach der laufenden Bewegung, der Cursor steht an der Position; jeder „Start" fährt die nächste Zeile
 - **Werkstückzähler**: Soll/Ist‑Anzeige (z.B. für Bohrlaschen)
-- **Protokollkonsole**: Alarme, Feedback und Systemmeldungen live
-- **Zähler**: Programmzeilen, Feedrate, Spindeldrehzahl, etc.
+- **Protokollkonsole**: Alarme, Feedback und Systemmeldungen live (in den Einstellungen)
+- **Eingabehilfe**: Onscreen-Nummernpad bei Zahleneingaben (in den Einstellungen deaktivierbar)
 
 ### 🔄 Modus
 
@@ -228,15 +232,35 @@ CNCjs-pro/
 ### A. Als Mount-Update (empfohlen) – direkt auf dem CNCjs-Rechner
 
 ```bash
+git clone https://github.com/Eguf72/CNCjs-pro.git
 cd CNCjs-pro
-npm run install:pendant   # → trägt /pendant in ~/.cncrc ein
+npm install && npm run build   # → baut pendant/dist
+npm run update:install         # → trägt /pendant in ~/.cncrc ein
 ```
 
 Neustart von cncjs nötig:  
 `sudo systemctl restart cncjs` (oder App neu starten)  
 → Pendant erreichbar unter `http://localhost:8000/pendant/`
 
-### B. Als portable Update-Datei – per USB-Stick auf jedes System
+### B. Vollständiger Raspberry-Pi-Kiosk aus GitHub – ein Befehl
+
+Auf dem Pi (root, Raspberry Pi OS Lite, SSH/Netz):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Eguf72/CNCjs-pro/main/pi/raspi/bootstrap.sh | sudo bash -s --
+```
+
+Oder von deinem Rechner (installiert via SSH, private Repos möglich):
+
+```bash
+./pi/install-over-ssh.sh pi@<pi-adresse>   # Token: autom. aus _privat_/GitHub.txt
+```
+
+→ installiert CNCjs + Pendant als systemd-Dienste, Kiosk-Chromium Vollbild
+(keine Adresszeile), Plymouth-Bootsplash mit CNCjs-Logo, Hostname `cncjs-pro`.
+Details/Private-Repos: **[pi/README.md](pi/README.md)**.
+
+### C. Als portable Update-Datei – per USB-Stick auf jedes System
 
 ```bash
 cd CNCjs-pro
@@ -282,21 +306,43 @@ Nach Installation kann `pendant/dist/config.json` manuell angepasst werden (**oh
 
 ## 🔧 Softkeys & Belegungen
 
-Alle Softkeys sind **datengetrieben**:
+Alle Softkeys sind **datengetrieben** (`src/lib/softkeys.ts`):
 
-| Funktion    | Position      | Beschreibung                          |
-|-------------|---------------|--------------------------------------|
-| JOG         | Rechts        | JOG‑Panel öffnen/ schließen          |
-| CAM         | Rechts        | Programmeditor (CAM)                 |
-| Werkzeug    | Rechts        | Vollbild-Werkzeugliste               |
-| Kühlung     | Rechts        | M8/M9-Kühlumschalter                 |
-| Protokoll   | Rechts        | Console/Alarme/Feedback             |
-| Zähler      | Rechts        | Programm‑Zähler (Zeilen, Feed, Spindel) |
-| MDI         | Rechts        | Manuelle Befehle                     |
-| Übersicht   | Unten         | Zurück zum Hauptbild                 |
-| Start/Pause/Stop | Unten   | Programmausführung                   |
-| Einzelsatz  | Unten (gelb) | Blockweise Ausführung im Single‑Mode    |
-| Datei       | Unten         | GCode‑Dateiliste                     |
+**Rechte Spalte (Hauptbild, oben → unten):**
+
+| Softkey        | Beschreibung                                            |
+|----------------|--------------------------------------------------------|
+| JOG            | JOG‑Panel ein-/ausblenden                               |
+| MDI            | Manuelle Befehle (ersetzt das Programm-Fenster)         |
+| Werkzeug       | Vollbild-Werkzeugliste                                  |
+| Antasten       | Werkstück-Tasten (Probe-Widget, G38.x, TLO/WCS)         |
+| Protokoll      | Einstellungen mit aktivem Protokoll-Tab                 |
+| Zähler         | Werkstück-Soll/Ist-Zähler                               |
+| CAM            | Vollbild-Programmeditor (Zyklen, Simulation, G-Code)    |
+| Ein-stellungen | Einstellungen: Maschinen-Profile, Kommandos, Ereignisse, Benutzer, Protokoll, Info (mit Onscreen-Nummernpad-Schalter) |
+
+**CAM-Ansicht (rechte Spalte):** Zyklus-Kategorien (Kreis/Rechteck/Bohr/Kontur) →
+Zyklus-Auswahl mit Schlichten-Varianten · Simulation (Start/Pause/Schritt/Reset) ·
+Löschen · Bei Parametereingabe: Abbruch/Übernehmen · Bearbeiten: Fertig · Programm laden (unten)
+
+**Untere Reihe (Hauptbild):** Übersicht · Einzelsatz · Start · Pause · Stop ·
+Kühlung (M8/M9-Umschalter) · Datei
+
+**Werkzeugliste:** unten Navigation (Rauf/Runter/Seiten), rechts **M6 Wechsel**
+(Werkzeugwechsel für die Cursor-Zeile); **Einstellungen:** Abbruch · Rauf ·
+Runter · Neu · Löschen · Speichern; **CAM unten:** Übersicht · Speichern ·
+Öffnen · Export .nc · Programm laden
+
+### Einstellungen (Tab-Übersicht)
+
+| Tab        | Inhalt                                                                |
+|------------|----------------------------------------------------------------------|
+| Maschinen-Profile | Name + X/Y/Z-Min/Max, Neu/Löschen/Speichern (CNCjs-API)       |
+| Kommandos  | Name + G-Code, CRUD, Ausführen                                       |
+| Ereignisse | Name, Event-Typ + Payload (JSON), CRUD                               |
+| Benutzer   | Name, Passwort, Aktiv, Admin (CNCjs-Benutzer)                        |
+| Protokoll  | Live-Log (Alarme + Meldungen, „Alarme löschen")                      |
+| Info       | Server/Controller, Onscreen-Nummernpad ein-/ausschalten              |
 
 ---
 
