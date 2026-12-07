@@ -30,19 +30,38 @@ export DEBIAN_FRONTEND=noninteractive
 # Ohne diesem Schritt bleiben ca. 2–3 GB frei und apt bricht mit
 # „No space left on device" ab. parted (im Lite-Image enthalten) vergrößert
 # die Partition, resize2fs wächst das Dateisystem online.
-# Achtung: findmnt kann /dev/root liefern -> erst auf das echte Gerät auflösen.
-ROOT_PART="$(findmnt / -o SOURCE -n)"
+#
+# Geräteerkennung: /proc/cmdline root= ist overlay-sicher (findmnt kann bei
+# Overlayroot etwas wie /home/<user>/overlayroot liefern) mit Fall-back auf
+# findmnt + readlink (/dev/root -> /dev/mmcblk0p2).
+cmdline_root() {
+  local kv; kv=$(sed 's/.*\broot[=:]//' /proc/cmdline | cut -d' ' -f1)
+  case "$kv" in
+    PARTUUID=*|PARTLABEL=*)
+      local q="${kv#*=*}" q2="${kv#*=}"
+      q2="$(awk -v u="$(echo "$q2" | tr 'A-Z' 'a-z')" 'tolower($0)==tolower(u) {print $1; exit}' <(lsblk -dno PATH,PARTUUID,PARTLABEL 2>/dev/null))"
+      [ -n "$q2" ] && echo "$q2"
+      ;;
+    /dev/*) echo "$(readlink -f "$kv")" ;;
+    sd*|mmcblk*|nvme*|vd*) echo "/dev/$kv" ;;
+    *) return 0 ;;
+  esac
+}
+
+ROOT_PART="$(cmdline_root)"
+[ -b "$ROOT_PART" ] || ROOT_PART="$(findmnt / -o SOURCE -n)"
 ROOT_PART="$(readlink -f "$ROOT_PART")"            # /dev/root -> /dev/mmcblk0p2
-DISK="$(lsblk -no pkname "$ROOT_PART" | head -n1 | sed 's#^#/dev/#')"
-[ -b "$DISK" ] || case "$ROOT_PART" in
-  *mmcblk*) DISK="${ROOT_PART%p[0-9]*}" ;;
-  *)        DISK="${ROOT_PART%[0-9]}"  ;;
-esac
-PART_NUM="$((ROOT_PART##*[!0-9]))_"
-PART_NUM="${PART_NUM%%_*}"
-PART_NUM="${PART_NUM//_/}"
-[ -n "$PART_NUM" ] || fail "Kann Partitionsnummer nicht ermitteln für $ROOT_PART."
-[ -b "$DISK" ] || fail "Gerätedatei $DISK nicht gefunden (findmnt: $(findmnt / -o SOURCE -n))."
+DISK="$(lsblk -no pkname "$ROOT_PART" 2>/dev/null | head -n1 | sed 's#^#/dev/#')"
+if [ -z "$DISK" ] || [ ! -b "$DISK" ]; then
+  case "$ROOT_PART" in
+    *mmcblk*) DISK="${ROOT_PART%p[0-9]*}" ;;
+    *)        DISK="${ROOT_PART%[0-9]}"  ;;
+  esac
+fi
+PART_NUM="$(echo "$ROOT_PART" | grep -o '[0-9]*$')"
+if [ ! -b "$DISK" ] || [ -z "$PART_NUM" ]; then
+  fail "Kann Root-Gerät/Partition nicht ermitteln (findmnt: $(findmnt / -o SOURCE -n), readlink: $ROOT_PART)."
+fi
 
 echo "→ Root-Dateisystem erweitern ($ROOT_PART auf $DISK, Partition $PART_NUM) …"
 apt-get clean 2>/dev/null || true
