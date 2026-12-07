@@ -35,6 +35,17 @@ if [ "$(id -u)" != "0" ]; then
   exit 1
 fi
 
+# --- Overlay-Dateisystem? Dann werden Installationen beim Reboot verworfen.
+# Der Installer sollte in diesem Fall erst NACH dem Deaktivieren laufen.
+if findmnt / -o FSTYPE -no 2>/dev/null | grep -qi overlayfs; then
+  echo "[cncjs-pro] OVERLAY-Dateisystem erkannt — Installation würde beim"
+  echo "[cncjs-pro] Neustart verworfen. Bitte zuerst deaktivieren und neu starten:"
+  echo "[cncjs-pro]   sudo raspi-config nonint overlay_fs 0    # Overlay aus"
+  echo "[cncjs-pro]   sudo reboot"
+  echo "[cncjs-pro] … danach diesen Befehl erneut ausführen."
+  exit 1
+fi
+
 export DEBIAN_FRONTEND=noninteractive
 
 # --- Root-Dateisystem auf die volle Kartengröße erweitern --------------
@@ -46,17 +57,24 @@ export DEBIAN_FRONTEND=noninteractive
 # Overlayroot etwas wie /home/<user>/overlayroot liefern) mit Fall-back auf
 # findmnt + readlink (/dev/root -> /dev/mmcblk0p2).
 cmdline_root() {
-  local kv; kv=$(sed 's/.*\broot[=:]//' /proc/cmdline | cut -d' ' -f1)
+  local kv r
+  kv=$(sed 's/.*\broot[=:]//' /proc/cmdline | cut -d' ' -f1) || true
+  r=""
   case "$kv" in
     PARTUUID=*|PARTLABEL=*)
-      local q="${kv#*=*}" q2="${kv#*=}"
-      q2="$(awk -v u="$(echo "$q2" | tr 'A-Z' 'a-z')" 'tolower($0)==tolower(u) {print $1; exit}' <(lsblk -dno PATH,PARTUUID,PARTLABEL 2>/dev/null))"
-      [ -n "$q2" ] && echo "$q2"
+      # /dev/disk/by-partuuid|by-label sind zuverlässige Auflösungen –
+      # auch wenn lsblk/overlay im Weg sind.
+      local id="${kv#*=}"
+      [ -e "/dev/disk/by-partuuid/$id" ] && r=$(readlink -f "/dev/disk/by-partuuid/$id")
+      [ -z "$r" ] && [ -e "/dev/disk/by-label/$id" ] && r=$(readlink -f "/dev/disk/by-label/$id")
+      [ -z "$r" ] && r=$(awk -v u="$(echo "$id" | tr 'A-Z' 'a-z')" 'tolower($2)=="0" || index(tolower($0),tolower(u)) {print $1; exit}' <(lsblk -dno PATH,PARTUUID,PARTLABEL 2>/dev/null) | head -n1)
       ;;
-    /dev/*) echo "$(readlink -f "$kv")" ;;
-    sd*|mmcblk*|nvme*|vd*) echo "/dev/$kv" ;;
-    *) return 0 ;;
+    /dev/*) r=$(readlink -f "$kv" 2>/dev/null || echo "$kv") ;;
+    sd*|mmcblk*|nvme*|vd*) r="/dev/$kv" ;;
+    *) r="" ;;
   esac
+  [ -n "$r" ] && echo "$r"
+  return 0
 }
 
 ROOT_PART="$(cmdline_root)"
