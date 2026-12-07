@@ -30,19 +30,24 @@ export DEBIAN_FRONTEND=noninteractive
 # Ohne diesem Schritt bleiben ca. 2–3 GB frei und apt bricht mit
 # „No space left on device" ab. parted (im Lite-Image enthalten) vergrößert
 # die Partition, resize2fs wächst das Dateisystem online.
-ROOT_PART="$(findmnt / -o SOURCE -n)" || ROOT_PART="/dev/mmcblk0p2"
-case "$ROOT_PART" in
+# Achtung: findmnt kann /dev/root liefern -> erst auf das echte Gerät auflösen.
+ROOT_PART="$(findmnt / -o SOURCE -n)"
+ROOT_PART="$(readlink -f "$ROOT_PART")"            # /dev/root -> /dev/mmcblk0p2
+DISK="$(lsblk -no pkname "$ROOT_PART" | head -n1 | sed 's#^#/dev/#')"
+[ -b "$DISK" ] || case "$ROOT_PART" in
   *mmcblk*) DISK="${ROOT_PART%p[0-9]*}" ;;
   *)        DISK="${ROOT_PART%[0-9]}"  ;;
 esac
-PART_NUM="${ROOT_PART##*p}"
-echo "→ Root-Dateisystem erweitern ($ROOT_PART auf $DISK) …"
+PART_NUM="$((ROOT_PART##*[!0-9]))_"
+PART_NUM="${PART_NUM%%_*}"
+PART_NUM="${PART_NUM//_/}"
+[ -n "$PART_NUM" ] || fail "Kann Partitionsnummer nicht ermitteln für $ROOT_PART."
+[ -b "$DISK" ] || fail "Gerätedatei $DISK nicht gefunden (findmnt: $(findmnt / -o SOURCE -n))."
+
+echo "→ Root-Dateisystem erweitern ($ROOT_PART auf $DISK, Partition $PART_NUM) …"
 apt-get clean 2>/dev/null || true
 rm -rf /var/lib/apt/lists/* 2>/dev/null || true
-if [ ! -f /var/lib/cncjs-pro-dpkg-repaired ]; then
-  dpkg --configure -a 2>/dev/null || true        # abgebrochenes apt reparieren
-  touch /var/lib/cncjs-pro-dpkg-repaired
-fi
+dpkg --configure -a 2>/dev/null || true            # abgebrochenes apt reparieren
 parted -s "$DISK" resizepart "$PART_NUM" 100% 2>/dev/null || true
 resize2fs "$ROOT_PART" 2>/dev/null || true
 echo "→ Freier Platz: $(df -h / | awk 'NR==2 {print $4}')"
