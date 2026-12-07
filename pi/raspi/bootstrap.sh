@@ -35,16 +35,35 @@ if [ "$(id -u)" != "0" ]; then
   exit 1
 fi
 
-# --- Overlay-Dateisystem? Dann werden Installationen beim Reboot verworfen.
-# Der Installer sollte in diesem Fall erst NACH dem Deaktivieren laufen.
-if findmnt / -o FSTYPE -no 2>/dev/null | grep -qi overlayfs; then
-  echo "[cncjs-pro] OVERLAY-Dateisystem erkannt — Installation würde beim"
-  echo "[cncjs-pro] Neustart verworfen. Bitte zuerst deaktivieren und neu starten:"
-  echo "[cncjs-pro]   sudo raspi-config nonint overlay_fs 0    # Overlay aus"
-  echo "[cncjs-pro]   sudo reboot"
-  echo "[cncjs-pro] … danach diesen Befehl erneut ausführen."
-  exit 1
-fi
+# --- Overlay-Dateisystem (overlayroot)? Änderungen laufen dann nur im RAM und ---
+# wären beim Neustart verloren. Der Installer entfernt den Schalter für dich
+# und bittet um Neustart + erneuten Aufruf. (Raspi-config-Funktion heißt
+# korrekt „do_overlayfs" – manuell: sudo raspi-config nonint do_overlayfs 1)
+FST="$(findmnt -no FSTYPE / 2>/dev/null || true)"
+case "$FST" in
+  *overlay*)
+    CMDLINE=/boot/firmware/cmdline.txt
+    [ -f "$CMDLINE" ] || CMDLINE=/boot/cmdline.txt
+    echo "[cncjs-pro] OVERLAY-Dateisystem aktiv (Root-Änderungen nur im RAM) — Installation würde beim Neustart verworfen."
+    echo "[cncjs-pro] Deaktiviere overlayroot automatisch …"
+    if [ -f "$CMDLINE" ]; then
+      cp -a "$CMDLINE" "$CMDLINE.bootstrap-bak" 2>/dev/null || true
+      sed -i -E 's/(^|[[:space:]])overlayroot=[^ ]*//g; s/(^|[[:space:]])boot=overlay//g; s/[[:space:]]+/ /g; s/^ //; s/ $//' "$CMDLINE" 2>/dev/null || true
+      # Falls noch ein Overlay-Hinweis übrig blieb (andere Mechanismus-Variante):
+      if grep -qiE '(^|[[:space:]])(overlayroot=|boot=overlay)' "$CMDLINE" 2>/dev/null \
+         && grep -q '^do_overlayfs()' /usr/bin/raspi-config 2>/dev/null; then
+        echo "[cncjs-pro] raspi-config-Overlay-Funktion wird zusätzlich aufgerufen …"
+        raspi-config nonint do_overlayfs 1 2>/dev/null \
+          || echo "[cncjs-pro] do_overlayfs meldete einen Fehler — bitte manuell prüfen."
+      fi
+    fi
+    echo ""
+    echo "[cncjs-pro] ⇒ Overlay deaktiviert (Sicherung: $CMDLINE.bootstrap-bak)."
+    echo "[cncjs-pro] JETZT NEUSTARTEN und danach denselben Befehl erneut ausführen:"
+    echo "[cncjs-pro]   sudo reboot"
+    exit 1
+    ;;
+esac
 
 export DEBIAN_FRONTEND=noninteractive
 

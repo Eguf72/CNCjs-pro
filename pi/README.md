@@ -85,7 +85,14 @@ sudo systemctl restart cncjs kiosk
 - **Schwarzer Bildschirm**: `systemctl status kiosk` (`journalctl -u kiosk -e`);
   der Chromium-Start beim ersten Mal dauert etwas, der Dienst startet neu.
 - **404 beim Bootstrap**: Repo/branch gepusht? Private Repos brauchen den
-  Token-Header beim `curl`.
-- **Klon schlägt fehl**: `git` wird vom bootstrap installiert; Netz prüfen.
+  Token-Header beim `curl` (aktuell: codeload-Tarball, siehe Schnellstart).
+- **„No space left on device"**: Der Bootstrap erweitert Root-Partition/FS
+  automatisch (parted/resize2fs); Karte sollte ≥ 16 GB sein.
+- **Overlay-Dateisystem (overlayroot)**: Bei aktivem Overlay („Read-only
+  Root", Änderungen nur im RAM, nach Reboot verloren) entfernt der Bootstrap
+  den Schalter automatisch aus der `cmdline.txt` (Sicherung `.bootstrap-bak`)
+  und bittet um Neustart + erneuten Aufruf. Manuell: 
+  `sudo raspi-config nonint do_overlayfs 1` + `sudo reboot`
+  (Funktion heißt `do_overlayfs`, *nicht* `overlay_fs`).
 - **Texteingabe**: Onscreen-Nummernpad ist aktiv (Einstellungen → Info:
   deaktivierbar); USB-Tastatur funktioniert überall.
