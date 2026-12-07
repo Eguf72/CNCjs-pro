@@ -178,15 +178,19 @@ Plymouth.SetRefreshFunction(function() { position(); });
 Plymouth.SetQuitFunction(function() { });
 EOF
 
-if command -v plymouth-set-default-theme >/dev/null 2>&1 \
-   && plymouth-set-default-theme cncjs 2>/dev/null; then
-  echo "→ plymouth-Theme aktiv: $(plymouth-set-default-theme --get 2>/dev/null || echo cncjs)"
-  update-initramfs -u 2>&1 | tail -n 4
-  if [ "${PIPESTATUS[0]}" != "0" ]; then
-    echo "Hinweis: update-initramfs schlug fehl — Boot-Splash fällt auf Standard zurück."
+if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+  echo "→ setze plymouth-Theme 'cncjs' …" >&3
+  if plymouth-set-default-theme cncjs; then
+    echo "→ plymouth-Theme aktiv: $(plymouth-set-default-theme 2>/dev/null)" >&3
+    update-initramfs -u 2>&1 | tail -n 4
+    if [ "${PIPESTATUS[0]}" != "0" ]; then
+      echo "Hinweis: update-initramfs schlug fehl — Boot-Splash fällt auf Standard zurück." >&3
+    fi
+  else
+    echo "FEHLER beim Setzen des Themes — Details im Log oben: $LOG" >&3
   fi
 else
-  echo "Hinweis: plymouth nicht verfügbar — Boot-Splash wird übersprungen (CNCjs läuft trotzdem)."
+  echo "Hinweis: plymouth nicht verfügbar — Boot-Splash wird übersprungen (CNCjs läuft trotzdem)." >&3
 fi
 
 # --- Boot-Bildtext unterdrücken (console-Text beim Boot)
@@ -215,9 +219,11 @@ hostnamectl set-hostname cncjs-pro 2>/dev/null || true
 systemctl restart cncjs.service || true
 systemctl restart kiosk.service || true
 sleep 8
-STATUS=$( echo "cncjs: $(systemctl is-active cncjs.service) · kiosk: $(systemctl is-active kiosk.service)" )
+STATUS=$( echo "cncjs: $(systemctl is-active cncjs.service 2>&1) · kiosk: $(systemctl is-active kiosk.service 2>&1) · enabled: $(systemctl is-enabled kiosk.service 2>&1)" )
 echo "$STATUS" >&3
-journalctl -u kiosk -n 12 --no-pager 2>/dev/null | tail -n 12 >&3 || true
+echo "→ letzte kiosk-Journal-Zeilen (falls leer, Dienst lief nie):" >&3
+systemctl daemon-reload
+journalctl -u kiosk -n 12 --no-pager 2>&1 | tail -n 12 >&3 || true
 echo "$STATUS"
 echo "Setup abgeschlossen. Pendant: http://<pi-ip>:8000/pendant/ (Kiosk öffnet es automatisch)." >&3
 sync
