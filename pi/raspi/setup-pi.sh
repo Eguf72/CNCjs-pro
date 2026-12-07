@@ -33,8 +33,10 @@ apt-get install -y --no-install-recommends \
   chromium \
   xserver-xorg xserver-xorg-video-fbdev xinit x11-xserver-utils \
   unclutter-xfixes \
-  plymouth plymouth-themes \
   curl rsync git
+# plymouth nur für den Boot-Splash — Scheitern darf die Einrichtung nicht anhalten
+apt-get install -y --no-install-recommends plymouth plymouth-themes plymouth-label 2>/dev/null \
+  || echo "Hinweis: plymouth nicht vollständig einrichtbar (Boot-Splash ohne Funktion); CNCjs läuft trotzdem."
 
 # --- Benutzer
 id -u "$CNC_USER" >/dev/null 2>&1 || useradd -m -s /bin/bash "$CNC_USER"
@@ -173,8 +175,13 @@ Plymouth.SetRefreshFunction(function() { position(); });
 Plymouth.SetQuitFunction(function() { });
 EOF
 
-plymouth-set-default-theme cncjs
-update-initramfs -u
+if command -v plymouth-set-default-theme >/dev/null 2>&1 \
+   && plymouth-set-default-theme cncjs 2>/dev/null; then
+  update-initramfs -u 2>/dev/null \
+    || echo "Hinweis: update-initramfs schlug fehl — Boot-Splash evtl. Standard-Theme."
+else
+  echo "Hinweis: plymouth nicht verfügbar — Boot-Splash wird übersprungen (CNCjs läuft trotzdem)."
+fi
 
 # --- Boot-Bildtext unterdrücken (console-Text beim Boot)
 BOOT_DIR=""

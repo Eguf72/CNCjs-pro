@@ -28,7 +28,7 @@ GITHUB_BRANCH="${2:-main}"
 GITHUB_TOKEN="${3:-${GITHUB_TOKEN:-}}"   # arg 3 = Token (sudo streift Umgebungsvariablen)
 APP_DIR=/opt/cncjs-pro
 
-trap 'echo "[cncjs-pro] ABGEbrochen (Zeile $LINENO, Exit $?) – bitte Meldung an uns melden." >&2' ERR
+trap 'echo "[cncjs-pro] ABGEbrochen (Zeile $LINENO, Exit $?) – bitte Meldung an uns melden."; echo "[cncjs-pro] Diagnose (falls vorhanden): tail -n 40 /var/log/cncjs-pro-bootstrap-apt.log"' ERR
 
 if [ "$(id -u)" != "0" ]; then
   echo "Bitte als root ausführen (z. B.: curl … | sudo bash -s --)."
@@ -140,18 +140,49 @@ fi
 
 echo "→ apt-Pakete …"
 apt-get update -y
-apt-get install -y --no-install-recommends git nodejs npm build-essential curl rsync \
-  chromium xserver-xorg xserver-xorg-video-fbdev xinit x11-xserver-utils unclutter-xfixes \
-  plymouth plymouth-themes sudo
-apt-get clean && rm -rf /var/lib/apt/lists/*
-echo "apt-Pakete OK."
 
-# Overlay-Hinweis: Änderungen laufen über ein Overlay-Dateisystem
-if grep -qE '(^| )(overlayroot|overlayfs)' /proc/cmdline 2>/dev/null \
-   || findmnt / -o FSTYPE -no 2>/dev/null | grep -q overlayfs; then
-  echo "[Hinweis] Overlay-Dateisystem erkannt. Für dauerhafte Installationen"
-  echo "[Hinweis] ggf. deaktivieren: sudo raspi-config nonint overlay_fs 0"
+# apt-Ausgabe immer mitprotokollieren (bei Abbruch sichtbar, Log im Dateisystem)
+APT_LOG=/var/log/cncjs-pro-bootstrap-apt.log
+: > "$APT_LOG"
+apt_get() {  # Pakete installieren, Ausgabe live + ins Log; Exit-Code von apt-get
+  apt-get install -y --no-install-recommends "$@" 2>&1 | tee -a "$APT_LOG"
+  return "${PIPESTATUS[0]}"
+}
+
+# /boot aufräumen: Überbleibsel von Overlay-Experimenten + alte Backups
+BOOT_FW=/boot/firmware
+[ -d "$BOOT_FW" ] || BOOT_FW=/boot
+rm -f "$BOOT_FW"/initrd.img-*-overlay "$BOOT_FW"/initramfs*-overlay* \
+      "$BOOT_FW"/*.bak "$BOOT_FW"/*.dpkg-bak 2>/dev/null || true
+echo "→ /boot frei: $(df -h "$BOOT_FW" 2>/dev/null | awk 'NR==2 {print $4}') · Root frei: $(df -h / | awk 'NR==2 {print $4}') (~50 MB freie /boot-Firmware nötig)"
+
+# Kernpakete — Pflicht. Bei Fehler: Reparatur + 2. Versuch, danach Abbruch mit Log.
+if ! apt_get git nodejs npm build-essential curl rsync sudo \
+     chromium xserver-xorg xserver-xorg-video-fbdev xinit x11-xserver-utils \
+     unclutter-xfixes; then
+  echo "→ apt-Fehler bei Kernpaketen — Reparatur + 2. Versuch …"
+  dpkg --configure -a 2>&1 | tee -a "$APT_LOG" || true
+  apt-get -f install -y 2>&1 | tee -a "$APT_LOG" || true
+  if ! apt_get git nodejs npm build-essential curl rsync sudo \
+       chromium xserver-xorg xserver-xorg-video-fbdev xinit x11-xserver-utils \
+       unclutter-xfixes; then
+    echo "→ weiterhin Fehler; letzte Log-Zeilen:"
+    tail -n 25 "$APT_LOG" || true
+    echo "FEHLER: Kernpakete unvollständig — Abbruch. Vollständiges Log: $APT_LOG"
+    exit 100
+  fi
 fi
+
+# plymouth (nur für den Boot-Splash) — darf scheitern, das System läuft auch ohne
+if ! apt_get plymouth plymouth-themes plymouth-label; then
+  echo "→ HINWEIS: plymouth ließ sich nicht vollständig einrichten (nur Boot-Splash betrifft das)."
+  echo "→ Details — letzte Log-Zeilen:"
+  tail -n 15 "$APT_LOG" || true
+fi
+
+apt-get clean 2>/dev/null || true
+rm -rf /var/lib/apt/lists/* 2>/dev/null || true
+echo "[cncjs-pro] apt-Pakete OK."
 
 echo "→ Repository holen ($GITHUB_URL @$GITHUB_BRANCH) …"
 CLONE_URL="$GITHUB_URL"
