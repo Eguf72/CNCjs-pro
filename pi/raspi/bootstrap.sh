@@ -35,30 +35,75 @@ if [ "$(id -u)" != "0" ]; then
   exit 1
 fi
 
+# --- Boot-Partition schreibbar schalten (Boot-Schreibschutz aus) ------------
+# Beim Overlay-Betrieb wird /boot/firmware read-only gemountet — dann scheitern
+# cmdline.txt-Bearbeitung UND plymouth/update-initramfs
+# („cp: cannot create '/boot/firmware/initramfs8': Read-only file system").
+BOOT_DIR=""
+for _d in /boot/firmware /boot; do
+  [ -f "$_d/cmdline.txt" ] && BOOT_DIR="$_d" && break
+done
+fix_boot_fstab() {
+  [ -n "$BOOT_DIR" ] && [ -f /etc/fstab ] || return 0
+  cp -a /etc/fstab /etc/fstab.bootstrap-bak 2>/dev/null || true
+  awk '(/^[^#]/ && ($2=="/boot/firmware" || $2=="/boot")) {
+         n = split($4, o, ","); s = ""
+         for (i = 1; i <= n; i++) if (o[i] != "ro" && o[i] != "") s = (s == "" ? o[i] : s","o[i])
+         if (s == "") s = "defaults"; $4 = s
+       } { print }' /etc/fstab > /etc/fstab.tmp 2>/dev/null \
+    && [ -s /etc/fstab.tmp ] && ! cmp -s /etc/fstab.tmp /etc/fstab \
+    && mv /etc/fstab.tmp /etc/fstab \
+    && echo "[cncjs-pro] fstab: 'ro' aus $BOOT_DIR-Eintrag entfernt (Sicherung: /etc/fstab.bootstrap-bak)" \
+    || rm -f /etc/fstab.tmp
+  return 0
+}
+if [ -n "$BOOT_DIR" ]; then
+  if touch "$BOOT_DIR/.cncjs-pro-rwtest" 2>/dev/null; then
+    rm -f "$BOOT_DIR/.cncjs-pro-rwtest"
+    fix_boot_fstab
+  else
+    mount -o remount,rw "$BOOT_DIR" 2>/dev/null || true
+    if touch "$BOOT_DIR/.cncjs-pro-rwtest" 2>/dev/null; then
+      rm -f "$BOOT_DIR/.cncjs-pro-rwtest"
+      fix_boot_fstab
+      echo "[cncjs-pro] $BOOT_DIR war read-only → remount rw; fstab-Korrektur erfolgt."
+    else
+      echo "FEHLER: $BOOT_DIR bleibt read-only — bitte prüfen: mount | grep boot"
+      exit 1
+    fi
+  fi
+fi
+
 # --- Overlay-Dateisystem (overlayroot)? Änderungen laufen dann nur im RAM und ---
-# wären beim Neustart verloren. Der Installer entfernt den Schalter für dich
-# und bittet um Neustart + erneuten Aufruf. (Raspi-config-Funktion heißt
-# korrekt „do_overlayfs" – manuell: sudo raspi-config nonint do_overlayfs 1)
+# wären beim Neustart verloren. Der Installer entfernt den Schalter aus der
+# cmdline.txt (jetzt, da /boot schreibbar) und bittet um Neustart + erneuten
+# Aufruf. (raspi-config-Funktion heißt korrekt „do_overlayfs" – manuell:
+# sudo raspi-config nonint do_overlayfs 1)
 FST="$(findmnt -no FSTYPE / 2>/dev/null || true)"
 case "$FST" in
   *overlay*)
-    CMDLINE=/boot/firmware/cmdline.txt
-    [ -f "$CMDLINE" ] || CMDLINE=/boot/cmdline.txt
-    echo "[cncjs-pro] OVERLAY-Dateisystem aktiv (Root-Änderungen nur im RAM) — Installation würde beim Neustart verworfen."
-    echo "[cncjs-pro] Deaktiviere overlayroot automatisch …"
-    if [ -f "$CMDLINE" ]; then
-      cp -a "$CMDLINE" "$CMDLINE.bootstrap-bak" 2>/dev/null || true
-      sed -i -E 's/(^|[[:space:]])overlayroot=[^ ]*//g; s/(^|[[:space:]])boot=overlay//g; s/[[:space:]]+/ /g; s/^ //; s/ $//' "$CMDLINE" 2>/dev/null || true
-      # Falls noch ein Overlay-Hinweis übrig blieb (andere Mechanismus-Variante):
-      if grep -qiE '(^|[[:space:]])(overlayroot=|boot=overlay)' "$CMDLINE" 2>/dev/null \
-         && grep -q '^do_overlayfs()' /usr/bin/raspi-config 2>/dev/null; then
-        echo "[cncjs-pro] raspi-config-Overlay-Funktion wird zusätzlich aufgerufen …"
-        raspi-config nonint do_overlayfs 1 2>/dev/null \
-          || echo "[cncjs-pro] do_overlayfs meldete einen Fehler — bitte manuell prüfen."
+    echo "[cncjs-pro] OVERLAY-Dateisystem aktiv (Root-Änderungen nur im RAM — nach Reboot weg)."
+    echo "[cncjs-pro] Deaktiviere overlayroot …"
+    if [ -n "$BOOT_DIR" ] && [ -f "$BOOT_DIR/cmdline.txt" ]; then
+      cp -a "$BOOT_DIR/cmdline.txt" "$BOOT_DIR/cmdline.txt.bootstrap-bak" 2>/dev/null || true
+      sed -i -E 's/(^|[[:space:]])overlayroot=[^ ]*//g; s/(^|[[:space:]])boot=overlay//g; s/[[:space:]]+/ /g; s/^ //; s/ $//' "$BOOT_DIR/cmdline.txt" 2>/dev/null || true
+      LEFT="$(grep -Eo 'overlayroot=[^ ]*|boot=overlay' "$BOOT_DIR/cmdline.txt" 2>/dev/null | grep -v 'overlayroot=disabled' | tr '\n' ';' || true)"
+      if [ -n "$LEFT" ] && grep -q '^do_overlayfs()' /usr/bin/raspi-config 2>/dev/null; then
+        echo "[cncjs-pro] raspi-config-Overlay-Funktion zusätzlich aufrufen (kann Minuten dauern) …"
+        raspi-config nonint do_overlayfs 1 2>&1 | tail -n 12 || true
+        LEFT="$(grep -Eo 'overlayroot=[^ ]*|boot=overlay' "$BOOT_DIR/cmdline.txt" 2>/dev/null | grep -v 'overlayroot=disabled' | tr '\n' ';' || true)"
       fi
+      if [ -n "$LEFT" ]; then
+        echo "FEHLER: Overlay-Schalter blieb aktiv: $LEFT"
+        echo "        Bitte manuell: sudo raspi-config → Performance Options → Overlay File System → deaktivieren"
+        exit 1
+      fi
+      echo "[cncjs-pro] ⇒ overlayroot-Schalter entfernt (Sicherung: cmdline.txt.bootstrap-bak)."
+    else
+      echo "FEHLER: cmdline.txt nicht gefunden — Overlay bitte manuell per raspi-config deaktivieren."
+      exit 1
     fi
     echo ""
-    echo "[cncjs-pro] ⇒ Overlay deaktiviert (Sicherung: $CMDLINE.bootstrap-bak)."
     echo "[cncjs-pro] JETZT NEUSTARTEN und danach denselben Befehl erneut ausführen:"
     echo "[cncjs-pro]   sudo reboot"
     exit 1
@@ -155,6 +200,11 @@ BOOT_FW=/boot/firmware
 rm -f "$BOOT_FW"/initrd.img-*-overlay "$BOOT_FW"/initramfs*-overlay* \
       "$BOOT_FW"/*.bak "$BOOT_FW"/*.dpkg-bak 2>/dev/null || true
 echo "→ /boot frei: $(df -h "$BOOT_FW" 2>/dev/null | awk 'NR==2 {print $4}') · Root frei: $(df -h / | awk 'NR==2 {print $4}') (~50 MB freie /boot-Firmware nötig)"
+
+# dpkg-Residuen aus früheren Läufen: halb konfigurierte Optionspakete
+# (plymouth) entfernen, statt alle an der Kern-Installation zu hindern
+dpkg --purge --force-depends plymouth-themes plymouth-label plymouth 2>&1 | tee -a "$APT_LOG" || true
+dpkg --configure -a 2>&1 | tee -a "$APT_LOG" || true
 
 # Kernpakete — Pflicht. Bei Fehler: Reparatur + 2. Versuch, danach Abbruch mit Log.
 if ! apt_get git nodejs npm build-essential curl rsync sudo \

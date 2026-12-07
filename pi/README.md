@@ -91,7 +91,7 @@ sudo systemctl restart cncjs kiosk
 - **Overlay-Dateisystem (overlayroot)**: Bei aktivem Overlay („Read-only
   Root", Änderungen nur im RAM, nach Reboot verloren) entfernt der Bootstrap
   den Schalter automatisch aus der `cmdline.txt` (Sicherung `.bootstrap-bak`)
-  und bittet um Neustart + erneuten Aufruf. Manuell: 
+  und schaltet die Boot-Partition schreibbar (ro aus `fstab`). Manuell:
   `sudo raspi-config nonint do_overlayfs 1` + `sudo reboot`
   (Funktion heißt `do_overlayfs`, *nicht* `overlay_fs`).
 - **Texteingabe**: Onscreen-Nummernpad ist aktiv (Einstellungen → Info:
