@@ -2,6 +2,7 @@
 # CNCjs-Pro – Installation auf dem Raspberry Pi direkt aus GitHub.
 # Aufruf auf dem Pi (als root, z. B. via sudo):
 #   curl -fsSL https://raw.githubusercontent.com/Eguf72/CNCjs-pro/main/pi/raspi/bootstrap.sh | sudo bash -s --
+# Trace-Ausgabe (falls etwas hakt):   PI_DEBUG=1 … | sudo bash -s --
 # Optional Repo/Branch überschreiben:
 #   … | sudo bash -s -- https://github.com/Eguf72/CNCjs-pro.git main
 #
@@ -14,10 +15,20 @@
 #       CNCjs-Logo, CNCjs-Pro-Secret in ~/.cncrc + Pendant-Config)
 set -eu
 
+echo "[cncjs-pro] Bootstrap läuft – Version $(date '+%F %H:%M') …"
+echo "[cncjs-pro] Fortschritt wird unten fortlaufend gemeldet; bei Abbruch zeigt der Fehler die Ursache."
+
+if [ "${PI_DEBUG:-0}" = "1" ]; then
+  echo "[cncjs-pro] Debug-Modus (set -x) aktiv."
+  set -x
+fi
+
 GITHUB_URL="${1:-https://github.com/Eguf72/CNCjs-pro.git}"
 GITHUB_BRANCH="${2:-main}"
 GITHUB_TOKEN="${3:-${GITHUB_TOKEN:-}}"   # arg 3 = Token (sudo streift Umgebungsvariablen)
 APP_DIR=/opt/cncjs-pro
+
+trap 'echo "[cncjs-pro] ABGEbrochen (Zeile $LINENO, Exit $?) – bitte Meldung an uns melden." >&2' ERR
 
 if [ "$(id -u)" != "0" ]; then
   echo "Bitte als root ausführen (z. B.: curl … | sudo bash -s --)."
@@ -49,8 +60,17 @@ cmdline_root() {
 }
 
 ROOT_PART="$(cmdline_root)"
-[ -b "$ROOT_PART" ] || ROOT_PART="$(findmnt / -o SOURCE -n)"
-ROOT_PART="$(readlink -f "$ROOT_PART")"            # /dev/root -> /dev/mmcblk0p2
+if [ -z "${ROOT_PART:-}" ] || [ ! -b "$ROOT_PART" ]; then
+  ROOT_PART="$(findmnt / -o SOURCE -n)"
+  ROOT_PART="$(readlink -f "$ROOT_PART")"          # /dev/root -> /dev/mmcblk0p2
+fi
+if [ -z "${ROOT_PART:-}" ] || [ ! -b "$ROOT_PART" ]; then
+  echo "[cncjs-pro] Root-Gerät nicht ermittelbar."
+  echo "[cncjs-pro]   findmnt / -> $(findmnt / -o SOURCE -n 2>&1)"
+  echo "[cncjs-pro]   /proc/cmdline root= -> $(sed 's/.*\broot[=:]//' /proc/cmdline | cut -d' ' -f1)"
+  echo "[cncjs-pro]   lsblk:\n$(lsblk 2>&1 | head -n 12)"
+  exit 1
+fi
 DISK="$(lsblk -no pkname "$ROOT_PART" 2>/dev/null | head -n1 | sed 's#^#/dev/#')"
 if [ -z "$DISK" ] || [ ! -b "$DISK" ]; then
   case "$ROOT_PART" in
@@ -58,15 +78,21 @@ if [ -z "$DISK" ] || [ ! -b "$DISK" ]; then
     *)        DISK="${ROOT_PART%[0-9]}"  ;;
   esac
 fi
-PART_NUM="$(echo "$ROOT_PART" | grep -o '[0-9]*$')"
-if [ ! -b "$DISK" ] || [ -z "$PART_NUM" ]; then
-  fail "Kann Root-Gerät/Partition nicht ermitteln (findmnt: $(findmnt / -o SOURCE -n), readlink: $ROOT_PART)."
+PART_NUM="$(echo "$ROOT_PART" | grep -o '[0-9]*$' || true)"
+if ! [ -b "$DISK" ] || [ -z "$PART_NUM" ]; then
+  echo "[cncjs-pro] Root-Gerät/Partition nicht ermittelbar:"
+  echo "[cncjs-pro]   ROOT_PART=$ROOT_PART · DISK=$DISK · PART_NUM=${PART_NUM:-leer}"
+  exit 1
 fi
+echo "[cncjs-pro] OK — Root: $ROOT_PART auf $DISK (Partition $PART_NUM)"
 
 echo "→ Root-Dateisystem erweitern ($ROOT_PART auf $DISK, Partition $PART_NUM) …"
 apt-get clean 2>/dev/null || true
 rm -rf /var/lib/apt/lists/* 2>/dev/null || true
+echo "→ dpkg-/apt-Reparatur nach abgebrochenen Läufen (kann Minuten dauern) …"
 dpkg --configure -a 2>/dev/null || true            # abgebrochenes apt reparieren
+apt-get -f install -y 2>/dev/null || true
+echo "→ Partition/Dateisystem erweitern …"
 parted -s "$DISK" resizepart "$PART_NUM" 100% 2>/dev/null || true
 resize2fs "$ROOT_PART" 2>/dev/null || true
 echo "→ Freier Platz: $(df -h / | awk 'NR==2 {print $4}')"
@@ -81,6 +107,14 @@ apt-get install -y --no-install-recommends git nodejs npm build-essential curl r
   chromium xserver-xorg xserver-xorg-video-fbdev xinit x11-xserver-utils unclutter-xfixes \
   plymouth plymouth-themes sudo
 apt-get clean && rm -rf /var/lib/apt/lists/*
+echo "apt-Pakete OK."
+
+# Overlay-Hinweis: Änderungen laufen über ein Overlay-Dateisystem
+if grep -qE '(^| )(overlayroot|overlayfs)' /proc/cmdline 2>/dev/null \
+   || findmnt / -o FSTYPE -no 2>/dev/null | grep -q overlayfs; then
+  echo "[Hinweis] Overlay-Dateisystem erkannt. Für dauerhafte Installationen"
+  echo "[Hinweis] ggf. deaktivieren: sudo raspi-config nonint overlay_fs 0"
+fi
 
 echo "→ Repository holen ($GITHUB_URL @$GITHUB_BRANCH) …"
 CLONE_URL="$GITHUB_URL"
