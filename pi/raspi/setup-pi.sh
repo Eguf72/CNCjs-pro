@@ -20,7 +20,17 @@ fail() { echo "FEHLER: $*" >&3; echo "FEHLER: $*"; exit 1; }
 #   Kit-Modus  (Komplett-Paket liegt neben diesem Skript): Programm kopieren.
 APP_DIR="${APP_DIR:-/opt/cncjs-pro}"
 BUILD_PENDANT="${BUILD_PENDANT:-0}"
-PKG="$(cd "$(dirname "$0")/.." && pwd)"     # Repo-Root (Kit-Modus: Paket, Git-Modus: Klon)
+# PKG = Repo-Root. Robust ohne Annahme über die Ablagetiefe: Wir suchen das
+# Verzeichnis, das pi/kiosk/start-kiosk.sh enthält (beide Aufrufweisen:
+# /x/pi/raspi/setup-pi.sh → Repo-Root liegt zwei Ebenen höher).
+PKG=""
+for _cand in "$(cd "$(dirname "$0")/../.." && pwd)" "$(cd "$(dirname "$0")/.." && pwd)"; do
+  if [ -f "$_cand/pi/kiosk/start-kiosk.sh" ]; then
+    PKG="$_cand"
+    break
+  fi
+done
+[ -n "$PKG" ] || fail "Kit-Layout nicht erkannt — pi/kiosk/start-kiosk.sh nicht neben diesem Skript gefunden ($0)."
 
 if [ ! -f "$APP_DIR/pendant/package.json" ] && [ ! -d "$APP_DIR/.git" ]; then
   fail "Konnte die Programmquelle nicht finden (APP_DIR=$APP_DIR)."
@@ -221,6 +231,8 @@ systemctl restart kiosk.service || true
 sleep 8
 STATUS=$( echo "cncjs: $(systemctl is-active cncjs.service 2>&1) · kiosk: $(systemctl is-active kiosk.service 2>&1) · enabled: $(systemctl is-enabled kiosk.service 2>&1)" )
 echo "$STATUS" >&3
+PENDANT_HTTP=$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/pendant/ 2>/dev/null || echo '?')
+echo "→ Pendant-Test: HTTP $PENDANT_HTTP (200 = Mountpoint ok)" >&3
 echo "→ letzte kiosk-Journal-Zeilen (falls leer, Dienst lief nie):" >&3
 systemctl daemon-reload
 journalctl -u kiosk -n 12 --no-pager 2>&1 | tail -n 12 >&3 || true
