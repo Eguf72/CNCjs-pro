@@ -22,11 +22,11 @@ Pi baut und alles einrichtet (~10–20 Min je nach Pi).
 **Variante B – direkt auf dem Pi (root):**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Eguf72/CNCjs-pro/main/pi/raspi/bootstrap.sh | sudo bash -s --
+curl -fsSL -o /tmp/cncjs-pro.tar.gz https://codeload.github.com/Eguf72/CNCjs-pro/tar.gz/refs/heads/main && tar -xzf /tmp/cncjs-pro.tar.gz -C /tmp && sudo bash /tmp/CNCjs-pro-main/pi/raspi/bootstrap.sh
 ```
 
-Private Repositories: beim `curl` einen Token mitgeben
-(`curl -fsSL -H 'Authorization: Bearer <token>' …`).
+(Alternativ über raw.githubusercontent mit Token-Header, sobald das CDN
+aktualisiert: `curl -H "Authorization: Bearer <token>" -fsSL <raw-URL> …`.)
 
 ## Voraussetzungen
 

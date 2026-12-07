@@ -247,8 +247,12 @@ Neustart von cncjs nötig:
 Auf dem Pi (root, Raspberry Pi OS Lite, SSH/Netz):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Eguf72/CNCjs-pro/main/pi/raspi/bootstrap.sh | sudo bash -s --
+curl -fsSL -o /tmp/cncjs-pro.tar.gz https://codeload.github.com/Eguf72/CNCjs-pro/tar.gz/refs/heads/main && tar -xzf /tmp/cncjs-pro.tar.gz -C /tmp && sudo bash /tmp/CNCjs-pro-main/pi/raspi/bootstrap.sh
 ```
+
+(Download nach `/tmp`, damit Fehler sichtbar sind; das Skript liefert direkt
+eine Startbanner-Meldung. Bei Problemen: `PI_DEBUG=1 … | sudo bash` bzw. die
+letzte Meldung von `cat /var/log/cncjs-pro-setup.log | tail -30` schicken.)
 
 Oder von deinem Rechner (installiert via SSH, private Repos möglich):
 

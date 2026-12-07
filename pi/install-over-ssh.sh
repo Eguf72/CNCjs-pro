@@ -47,10 +47,12 @@ echo "→ GitHub-Erreichbarkeit: $REACH"
 if [ "$REACH" = "200" ]; then
   # Öffentlich (oder Token im Curl): Bootstrap direkt auf dem Pi ausführen.
   # Token zusätzlich als Argument (arg 3), damit sudo ihn zum Git-Klon durchreicht.
+  # Download über codeload (Tarball) statt raw → immer die neueste Version.
   AUTH=""
   [ -n "$GITHUB_TOKEN" ] && AUTH="GITHUB_TOKEN=$GITHUB_TOKEN "
+  TAR="https://codeload.github.com/${GITHUB_URL#https://github.com/}/tar.gz/refs/heads/${GITHUB_BRANCH}"
   echo "→ Installation auf $TARGET starten (GitHub-Quelle)…"
-  ssh -t "$TARGET" "${AUTH} curl -fsSL ${GITHUB_TOKEN:+-H \"Authorization: Bearer \$GITHUB_TOKEN\"} '$RAW' | sudo bash -s -- '$GITHUB_URL' '$GITHUB_BRANCH' '${GITHUB_TOKEN}'"
+  ssh -t "$TARGET" "${AUTH} curl -fsSL -o /tmp/cncjs-pro.tar.gz ${GITHUB_TOKEN:+-H \"Authorization: Bearer \$GITHUB_TOKEN\"} '$TAR' && tar -xzf /tmp/cncjs-pro.tar.gz -C /tmp && sudo bash /tmp/CNCjs-pro-main/pi/raspi/bootstrap.sh '$GITHUB_URL' '$GITHUB_BRANCH' '${GITHUB_TOKEN}'"
   exit 0
 fi
 
