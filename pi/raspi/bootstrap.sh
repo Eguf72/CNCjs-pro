@@ -25,11 +25,38 @@ if [ "$(id -u)" != "0" ]; then
 fi
 
 export DEBIAN_FRONTEND=noninteractive
+
+# --- Root-Dateisystem auf die volle Kartengröße erweitern --------------
+# Ohne diesem Schritt bleiben ca. 2–3 GB frei und apt bricht mit
+# „No space left on device" ab. parted (im Lite-Image enthalten) vergrößert
+# die Partition, resize2fs wächst das Dateisystem online.
+ROOT_PART="$(findmnt / -o SOURCE -n)" || ROOT_PART="/dev/mmcblk0p2"
+case "$ROOT_PART" in
+  *mmcblk*) DISK="${ROOT_PART%p[0-9]*}" ;;
+  *)        DISK="${ROOT_PART%[0-9]}"  ;;
+esac
+PART_NUM="${ROOT_PART##*p}"
+echo "→ Root-Dateisystem erweitern ($ROOT_PART auf $DISK) …"
+apt-get clean 2>/dev/null || true
+rm -rf /var/lib/apt/lists/* 2>/dev/null || true
+if [ ! -f /var/lib/cncjs-pro-dpkg-repaired ]; then
+  dpkg --configure -a 2>/dev/null || true        # abgebrochenes apt reparieren
+  touch /var/lib/cncjs-pro-dpkg-repaired
+fi
+parted -s "$DISK" resizepart "$PART_NUM" 100% 2>/dev/null || true
+resize2fs "$ROOT_PART" 2>/dev/null || true
+echo "→ Freier Platz: $(df -h / | awk 'NR==2 {print $4}')"
+if [ "$(df -BG / | awk 'NR==2 {print $4}' | tr -d 'G')" -lt 2 ]; then
+  echo "FEHLER: weniger als 2 GB frei – bitte ≥ 16-GB-Karte verwenden."
+  exit 1
+fi
+
 echo "→ apt-Pakete …"
 apt-get update -y
 apt-get install -y --no-install-recommends git nodejs npm build-essential curl rsync \
   chromium xserver-xorg xserver-xorg-video-fbdev xinit x11-xserver-utils unclutter-xfixes \
   plymouth plymouth-themes sudo
+apt-get clean && rm -rf /var/lib/apt/lists/*
 
 echo "→ Repository holen ($GITHUB_URL @$GITHUB_BRANCH) …"
 CLONE_URL="$GITHUB_URL"
