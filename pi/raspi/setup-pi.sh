@@ -8,10 +8,11 @@ set -eu
 APP_DIR=/opt/cncjs-pro
 CNC_USER=cncjs
 LOG=/var/log/cncjs-pro-setup.log
+exec 3>&2                 # Terminal-Ausgabe sichern (vor der Log-Umleitung)
 exec >>"$LOG" 2>&1
 echo "=== cncjs-pro Pi-Setup $(date) ==="
 
-fail() { echo "FEHLER: $*" | tee /dev/stderr; exit 1; }
+fail() { echo "FEHLER: $*" >&3; echo "FEHLER: $*"; exit 1; }
 
 # --- Quellen: zwei Modi
 #   Git-Modus  (APP_DIR zeigt auf das geklonte GitHub-Repo, BUILD_PENDANT=1
@@ -98,6 +99,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=$CNC_USER
+Environment=HOME=$CNC_HOME
 WorkingDirectory=$CNC_HOME
 ExecStart=$CNC_BIN --port 8000 --host 0.0.0.0
 Restart=always
@@ -126,11 +128,12 @@ Wants=cncjs.service
 Type=simple
 User=$CNC_USER
 PAMName=login
+Environment=HOME=$CNC_HOME
 WorkingDirectory=$CNC_HOME
 Environment=XDG_RUNTIME_DIR=/run/user/$XID
 ExecStartPre=/bin/mkdir -p /run/user/$XID
 ExecStartPre=/bin/chown $CNC_USER:$CNC_USER /run/user/$XID
-ExecStart=/usr/bin/xinit /etc/kiosk/start-kiosk.sh -- :0 vt7 -nocursor -nolisten tcp
+ExecStart=/usr/bin/xinit /etc/kiosk/start-kiosk.sh -- :0 vt7 -nolisten tcp
 Restart=always
 RestartSec=5
 
@@ -177,8 +180,11 @@ EOF
 
 if command -v plymouth-set-default-theme >/dev/null 2>&1 \
    && plymouth-set-default-theme cncjs 2>/dev/null; then
-  update-initramfs -u 2>/dev/null \
-    || echo "Hinweis: update-initramfs schlug fehl — Boot-Splash evtl. Standard-Theme."
+  echo "→ plymouth-Theme aktiv: $(plymouth-set-default-theme --get 2>/dev/null || echo cncjs)"
+  update-initramfs -u 2>&1 | tail -n 4
+  if [ "${PIPESTATUS[0]}" != "0" ]; then
+    echo "Hinweis: update-initramfs schlug fehl — Boot-Splash fällt auf Standard zurück."
+  fi
 else
   echo "Hinweis: plymouth nicht verfügbar — Boot-Splash wird übersprungen (CNCjs läuft trotzdem)."
 fi
@@ -204,6 +210,15 @@ grep -q 'boot_delay=0' "$BOOT_DIR/config.txt" || printf 'boot_delay=0\n' >> "$BO
 timedatectl set-timezone Europe/Berlin 2>/dev/null || true
 hostnamectl set-hostname cncjs-pro 2>/dev/null || true
 
-echo "Setup abgeschlossen – Neustart."
+# --- Dienste (neu) starten + Diagnose direkt sichtbar machen ----------------
+# Kein Reboot nötig: Der Kiosk startet sofort auf dem angeschlossenen Bildschirm.
+systemctl restart cncjs.service || true
+systemctl restart kiosk.service || true
+sleep 8
+STATUS=$( echo "cncjs: $(systemctl is-active cncjs.service) · kiosk: $(systemctl is-active kiosk.service)" )
+echo "$STATUS" >&3
+journalctl -u kiosk -n 12 --no-pager 2>/dev/null | tail -n 12 >&3 || true
+echo "$STATUS"
+echo "Setup abgeschlossen. Pendant: http://<pi-ip>:8000/pendant/ (Kiosk öffnet es automatisch)." >&3
 sync
 systemctl reboot
