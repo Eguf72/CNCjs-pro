@@ -16,9 +16,12 @@
   --warn: #d29922;
   --err: #f85149;
   --radius: 10px;
-  --gap: 12px;
-  --panel-head-h: 46px;
-  --lower-h: 643px;
+  --gap: 10px;
+  --panel-head-h: 40px;
+  /* Unteres Fenster-Band: 643px als Design-Maximum; auf kleineren
+     Bildschirmen (z. B. Full-HD-Kiosk mit 1080px Höhe) schrumpft es
+     zugunsten der DRO/TFS-Zeile, die vollständig sichtbar bleibt. */
+  --lower-h: min(643px, calc(100vh - 520px));
 }
 
 * { box-sizing: border-box; }
@@ -123,14 +126,14 @@ body {
 .seg-btn.active { background: #fff; color: var(--blue-dark); border-color: #fff; }
 
 /* ---------- DRO ---------- */
-.dro-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.dro-body { padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 /* X/Y/Z als große Haupt-Zeilen (füllen den verbleibenden Platz) */
-.dro-main { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 6px; }
+.dro-main { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 4px; }
 /* A/B und C teilen sich eine gemeinsame Zeile, kleiner gehalten */
 .dro-rot { display: flex; gap: 6px; }
 .dro-rot .dro-cell { flex: 1; }
 
-.dro-cell { display: flex; align-items: center; justify-content: space-between; background: var(--panel-2); border-radius: 6px; padding: 6px 12px; }
+.dro-cell { display: flex; align-items: center; justify-content: space-between; background: var(--panel-2); border-radius: 6px; padding: 4px 10px; }
 .dro-cell.off { background: var(--panel); }
 .dro-cell.off .dro-axis,
 .dro-cell.off .dro-val,
@@ -140,7 +143,7 @@ body {
 .dro-val { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 30px; font-variant-numeric: tabular-nums; line-height: 1; }
 .dro-val-edit { cursor: pointer; }
 .dro-val-edit:hover { color: #fff; text-decoration: underline dotted; }
-.dro-hint { font-size: 9px; color: var(--muted); opacity: 0.7; height: 10px; line-height: 10px; text-align: right; }
+.dro-hint { font-size: 8px; color: var(--muted); opacity: 0.7; height: 9px; line-height: 9px; text-align: right; }
 .dro-edit { display: flex; align-items: center; gap: 6px; }
 .dro-edit-input { width: 130px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 26px; font-weight: 700; padding: 2px 8px; border: 1px solid var(--blue); border-radius: 6px; background: #0b1016; color: #fff; }
 .dro-main .dro-edit-input { width: 160px; font-size: 30px; }
@@ -150,20 +153,20 @@ body {
 /* Restweg = Zielposition − aktuelle Position (klein, dezent, pro Achse) */
 .dro-rest { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.25; }
 
-/* Haupt-Achsen X/Y/Z: deutlich größer */
-.dro-main .dro-axis { font-size: 24px; }
-.dro-main .dro-val { font-size: 40px; }
-.dro-main .dro-rest { font-size: 20px; }
+/* Haupt-Achsen X/Y/Z: deutlich größer (Full-HD-Budget) */
+.dro-main .dro-axis { font-size: 20px; }
+.dro-main .dro-val { font-size: 32px; }
+.dro-main .dro-rest { font-size: 13px; }
 /* Rotatorische A/B + C: in einer Zeile, kleiner */
-.dro-rot .dro-axis { font-size: 16px; min-width: 36px; }
-.dro-rot .dro-val { font-size: 24px; }
-.dro-rot .dro-rest { font-size: 11px; }
+.dro-rot .dro-axis { font-size: 14px; min-width: 30px; }
+.dro-rot .dro-val { font-size: 20px; }
+.dro-rot .dro-rest { font-size: 10px; }
 
 /* ---------- T,F,S ---------- */
-.tfs-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; justify-content: space-around; }
+.tfs-body { padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; flex: 1; justify-content: space-around; }
 .tfs-row { display: flex; align-items: baseline; justify-content: space-between; background: var(--panel-2); border-radius: 6px; padding: 6px 12px; }
-.tfs-row span { font-size: 16px; font-weight: 700; color: var(--teal); }
-.tfs-row b { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 20px; font-weight: 600; }
+.tfs-row span { font-size: 20px; font-weight: 700; color: var(--teal); }
+.tfs-row b { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 24px; font-weight: 600; }
 .tfs-tool {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -178,9 +181,9 @@ body {
   align-self: center;
   display: inline-flex;
   align-items: center;
-  font-size: 30px;
+  font-size: 24px;
 }
-.tfs-tool .tfs-tool-no-label { color: var(--teal); font-weight: 800; margin-right: 24px; font-size: 30px; }
+.tfs-tool .tfs-tool-no-label { color: var(--teal); font-weight: 800; margin-right: 24px; font-size: 24px; }
 .tfs-tool-name {
   grid-column: 2;
   grid-row: 1;
@@ -201,7 +204,7 @@ body {
 
 /* F / S1 – nach Vorbild der T-Zeile: großes tealfarbenes Label + großer Wert */
 .tfs-val { align-items: center; }
-.tfs-val .tfs-val-label { color: var(--teal); font-weight: 800; font-size: 30px; }
+.tfs-val .tfs-val-label { color: var(--teal); font-weight: 800; font-size: 24px; }
 
 /* F / S1 zweizeilig: oben programmierter Wert, unten Override-% */
 .tfs-val-two {
@@ -221,7 +224,7 @@ body {
   grid-column: 2;
   grid-row: 1;
   justify-self: end;
-  font-size: 30px;
+  font-size: 24px;
   font-weight: 600;
 }
 .tfs-val-two .tfs-val-sub {
@@ -229,7 +232,7 @@ body {
   grid-row: 2;
   justify-self: end;
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--muted);
 }
@@ -266,8 +269,8 @@ body {
   width: 30px; height: 30px; font-size: 20px; line-height: 1; cursor: pointer;
 }
 .jog-panel { min-height: 0; }
-.jog-panel .panel-body { max-width: 720px; width: 100%; margin: 0 auto; }
-.jog-override { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
+.jog-panel .panel-body { max-width: 720px; width: 100%; margin: 0 auto; padding: 8px 10px; }
+.jog-override { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; }
 .coolant { display: flex; gap: 8px; }
 .coolant .btn { flex: 1; }
 .gcode-empty { color: var(--muted); padding: 14px; }
@@ -323,7 +326,7 @@ body {
 }
 .softkey:active { transform: translateY(1px); }
 .softkey.active { outline-offset: -2px; filter: brightness(1.15); }
-.softkey-bottom { min-height: 60px; }
+.softkey-bottom { min-height: 54px; }
 /* Unbesetztes Feld: nur die Graphit-Fläche, abgedunkelt, keine Funktion. */
 .softkey-empty {
   cursor: default;
@@ -386,7 +389,7 @@ body {
 .jog-body { display: flex; gap: 12px; }
 .dpad { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 8px; }
 .jog-btn {
-  min-height: 60px; font-size: 20px; font-weight: 700;
+  min-height: 52px; font-size: 18px; font-weight: 700;
   border-radius: 10px; border: 1px solid var(--border);
   background: var(--panel-2); color: var(--text); cursor: pointer;
   touch-action: none;
@@ -394,7 +397,7 @@ body {
 .jog-z { display: flex; flex-direction: column; gap: 8px; width: 110px; }
 .jog-row { display: flex; align-items: center; gap: 10px; }
 .jog-row label { color: var(--muted); }
-.jog-row input { flex: 1; min-height: 44px; font-size: 16px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 4px 10px; }
+.jog-row input { flex: 1; min-height: 38px; font-size: 16px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 4px 10px; }
 .jog-actions { display: flex; flex-direction: column; gap: 8px; }
 .zero-group { display: flex; gap: 8px; }
 .zero-group .btn { flex: 1; }
@@ -744,10 +747,14 @@ body {
 .type-picker-item.active .type-picker-icon { color: #fff; }
 
 /* ---------- Override ---------- */
-.override { display: flex; flex-direction: column; gap: 14px; }
-.ov { display: flex; flex-direction: column; gap: 6px; }
-.ov-head { display: flex; justify-content: space-between; }
-.ov-btns { display: flex; align-items: center; gap: 6px; }
+/* Einspaltige Zeile: „Vorschub  100 %  …Slider…" — so passt der komplette
+   Override-Stack im JOG-Fenster auch bei Full-HD ohne Scrollen. */
+.override { display: flex; flex-direction: column; gap: 10px; }
+.ov { display: flex; flex-direction: row; align-items: center; gap: 10px; }
+.ov-head { display: contents; }
+.ov-head label { flex: none; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.ov-head b { flex: none; font-size: 14px; font-variant-numeric: tabular-nums; min-width: 52px; text-align: right; }
+.ov-btns { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
 .ov-btns .btn { min-height: 40px; padding: 2px 10px; font-size: 14px; }
 .ov-btns input[type='range'] { flex: 1; }
 
