@@ -141,6 +141,14 @@ PAMName=login
 Environment=HOME=$CNC_HOME
 WorkingDirectory=$CNC_HOME
 Environment=XDG_RUNTIME_DIR=/run/user/$XID
+# VT-Bezogenheit: X braucht ein logind-Terminal zum Übernehmen (sonst
+# „activating"-Loop durch Abbruch von Xorg – Permission am Console-Gerät).
+TTYPath=/dev/tty7
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+UtmpIdentifier=tty7
+StandardInput=tty
 ExecStartPre=/bin/mkdir -p /run/user/$XID
 ExecStartPre=/bin/chown $CNC_USER:$CNC_USER /run/user/$XID
 ExecStart=/usr/bin/xinit /etc/kiosk/start-kiosk.sh -- :0 vt7 -nolisten tcp
