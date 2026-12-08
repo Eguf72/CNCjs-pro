@@ -108,6 +108,16 @@ export class CncjsClient {
     });
   }
 
+  // Serial-Verbindung gezielt schließen/neu aufbauen (Einstellungen → System).
+  closeSerial(): void {
+    this.socket?.emit('close');
+  }
+
+  openSerial(port: string, baudrate: number, controllerType = this.config.controllerType): void {
+    this.closeSerial();
+    this.socket?.emit('open', port, { baudrate, controllerType });
+  }
+
   // ---- Kommandos -------------------------------------------------------
 
   private command(name: string, ...args: unknown[]): void {

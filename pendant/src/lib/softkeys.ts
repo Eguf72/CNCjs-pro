@@ -65,6 +65,9 @@ export type SoftkeyAction =
   | 'setNew'
   | 'setDelete'
   | 'setSave'
+  // Einstellungen-Untermenü (rechte Spalte in der Einstellungs-Ansicht):
+  // öffnet den Abschnitt aus Softkey.section (Maschine/Allgemein/System/…).
+  | 'setOpen'
   // CAM: Dateioperationen
   | 'camSaveJson'
   | 'camOpenJson'
@@ -80,6 +83,9 @@ export interface Softkey {
   machining?: 'rough' | 'finish';
   // Nur bei 'camOpenCat': welche Kategorie beim Klick geoeffnet wird.
   category?: string;
+  // Nur bei 'setOpen': welcher Einstellungs-Abschnitt geöffnet wird
+  // (SettingsSection, siehe components/SettingsView.tsx).
+  section?: string;
 }
 
 // Rechtsseitige Softkey-Spalte (rot).
@@ -308,4 +314,30 @@ export const SETTINGS_BOTTOM_SOFTKEYS: Softkey[] = [
   { id: 'sb-new', label: 'Neu', action: 'setNew' },
   { id: 'sb-delete', label: 'Löschen', action: 'setDelete' },
   { id: 'sb-save', label: 'Speichern', action: 'setSave' },
+];
+
+// Einstellungs-Ansicht, Untermenüs OHNE Zeilenlisten (Allgemein/System/
+// Speicher): nur „Abbruch" unten, Rest leer.
+export const SETTINGS_PAGE_BOTTOM_SOFTKEYS: Softkey[] = [
+  { id: 'sbp-cancel', label: 'Abbruch', action: 'setCancel' },
+  { id: 'sbp-empty2', label: '', action: null },
+  { id: 'sbp-empty3', label: '', action: null },
+  { id: 'sbp-empty4', label: '', action: null },
+  { id: 'sbp-empty5', label: '', action: null },
+  { id: 'sbp-empty6', label: '', action: null },
+  { id: 'sbp-empty7', label: '', action: null },
+];
+
+// Einstellungs-Ansicht – rechte Softkey-Spalte = die Untermenüs.
+// Protokoll ist als eigener Abschnitt drin (kommt aus der Hauptansicht mit
+// dem Softkey „Protokoll“ hierher).
+export const SETTINGS_RIGHT_SOFTKEYS: Softkey[] = [
+  { id: 'sr-maschine', label: 'Maschine', action: 'setOpen', section: 'machines' },
+  { id: 'sr-allgemein', label: 'Allgemein', action: 'setOpen', section: 'allgemein' },
+  { id: 'sr-system', label: 'System', action: 'setOpen', section: 'system' },
+  { id: 'sr-speicher', label: 'Speicher', action: 'setOpen', section: 'speicher' },
+  { id: 'sr-protokoll', label: 'Protokoll', action: 'setOpen', section: 'log' },
+  { id: 'sr-empty6', label: '', action: null },
+  { id: 'sr-empty7', label: '', action: null },
+  { id: 'sr-empty8', label: '', action: null },
 ];

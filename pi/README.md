@@ -40,6 +40,15 @@ aktualisiert: `curl -H "Authorization: Bearer <token>" -fsSL <raw-URL> …`.)
 
 ## Was eingerichtet wird (setup-pi.sh via bootstrap.sh)
 
+- CNCjs + Pendant als systemd-Dienste (`cncjs.service`, `kiosk.service`)
+- **System-Helper** (`cncjs-pro-helper.service`, Port 8100): Pi-Statistik,
+  Auflösung, GPIO-Ausgänge, Netzlaufwerke (SMB/NFS) – vom Pendant unter
+  „Einstellungen → System/Speicher" benutzt; mutierende Aufrufe brauchen den
+  Pendant-Secret als Bearer-Token
+- Plymouth-Bootsplash mit CNCjs-Logo, Hostname `cncjs-pro`
+- Einstellungs-Untermenüs im Pendant (rechte Softkey-Spalte): **Maschine**,
+  **Allgemein** (Sprache/Design/Nummernpad), **System**, **Speicher**, **Protokoll**
+
 | Schritt | Inhalt |
 | --- | --- |
 | Pakete | Node.js, npm, build-essential, Chromium, X-Server (ohne Desktop), unclutter, Plymouth |
@@ -49,6 +58,7 @@ aktualisiert: `curl -H "Authorization: Bearer <token>" -fsSL <raw-URL> …`.)
 | Mount | `~/.cncrc` mit **generiertem Secret** + mountPoint `/pendant` → Pendant-`config.json` erhält dasselbe Secret |
 | Kiosk | systemd-Dienst `kiosk.service`: X + Chromium `--kiosk` (keine Adresszeile, Cursor versteckt, DPMS aus) auf `http://127.0.0.1:8000/pendant/` |
 | Splash | Plymouth-Theme `cncjs` mit CNCjs-Logo; `cmdline.txt quiet splash logo.nologo`, `disable_splash=1`, `boot_delay=0` |
+| Helper | `cncjs-pro-helper.service`: System-Helper Port 8100 (Statistik/Auflösung/GPIO/Mounts aus den Pendant-Einstellungen); Pakete `cifs-utils`, `nfs-common` |
 | Sonstiges | Zeitzone Europe/Berlin, Hostname `cncjs-pro`, Neustart in den Kiosk |
 
 ## Update

@@ -44,6 +44,7 @@ apt-get install -y --no-install-recommends \
   chromium \
   xserver-xorg xserver-xorg-video-fbdev xinit x11-xserver-utils \
   unclutter-xfixes \
+  cifs-utils nfs-common \
   curl rsync git
 # plymouth nur für den Boot-Splash — Scheitern darf die Einrichtung nicht anhalten
 apt-get install -y --no-install-recommends plymouth plymouth-themes plymouth-label 2>/dev/null \
@@ -160,6 +161,29 @@ WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
 systemctl enable kiosk.service
+
+# --- System-Helper (Pi-Statistik, Auflösung, GPIO, Netzlaufwerke) ----------
+# Kleiner Python-Dienst auf Port 8100; mutierende Aufrufe brauchen den
+# Pendant-Secret als Bearer-Token (steht in der Pendant-Konfiguration).
+mkdir -p /etc/cncjs-pro
+cat > /etc/systemd/system/cncjs-pro-helper.service <<EOF
+[Unit]
+Description=cncjs-pro System-Helper (Statistik/Auflösung/GPIO/Mounts)
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 $APP_DIR/pi/system/cncjs-pro-helper.py
+Environment=HELPER_SECRET_FILE=$APP_DIR/pendant/dist/config.json
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable cncjs-pro-helper.service
+systemctl restart cncjs-pro-helper.service
 
 # --- Plymouth-Bootsplash mit CNCjs-Logo
 mkdir -p /usr/share/plymouth/themes/cncjs

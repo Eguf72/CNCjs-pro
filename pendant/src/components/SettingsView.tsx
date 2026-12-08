@@ -1,23 +1,43 @@
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
 import { CncApi, type EventRec, type MachineRec, type UserRec } from '../lib/cncjs-api';
 import LogPanel from './LogPanel';
-import { loadNumPad, saveNumPad } from '../lib/numpad';
+import GeneralPanel from './GeneralPanel';
+import SystemPanel from './SystemPanel';
+import StoragePanel from './StoragePanel';
+import type { CncjsClient } from '../lib/cncjs-client';
 
-// Einstellungs-Seite des Pendants – übernimmt die Abschnitte des CNCjs-
-// Grundprogramms: Maschinen-Profile, Kommandos, Ereignisse, Benutzer, Info.
-// Das Protokoll-Fenster ist als eigener Abschnitt hier eingebettet.
-// Bearbeitung: Zeile wählen (Liste) -> Formular unten -> Speichern.
+// Einstellungs-Seite des Pendants – Untermenüs über die rechte Softkey-
+// Spalte (siehe lib/softkeys.ts · SETTINGS_RIGHT_SOFTKEYS):
+//   Maschine (Maschinen-Profile/Kommandos/Ereignisse/Benutzer), Allgemein
+//   (Sprache/Design/Nummernpad), System (Pi-Status/Auflösung/USB/GPIO),
+//   Speicher (Netzlaufwerke), Protokoll (Log-Fenster).
 
-export type SettingsSection = 'machines' | 'commands' | 'events' | 'users' | 'log' | 'info';
+export type SettingsRecordTab = 'machines' | 'commands' | 'events' | 'users';
+export type SettingsSection = SettingsRecordTab | 'log' | 'allgemein' | 'system' | 'speicher';
 
-export const SETTINGS_SECTIONS: { id: SettingsSection; label: string }[] = [
+// Untertabs im „Maschine"-Untermenü (rechte Spalte steuert die Untermenüs).
+export const SETTINGS_SECTIONS: { id: SettingsRecordTab; label: string }[] = [
   { id: 'machines', label: 'Maschinen-Profile' },
   { id: 'commands', label: 'Kommandos' },
   { id: 'events', label: 'Ereignisse' },
   { id: 'users', label: 'Benutzer' },
-  { id: 'log', label: 'Protokoll' },
-  { id: 'info', label: 'Info' },
 ];
+
+// Titel je Untermenü (Panel-Kopf).
+export const SETTINGS_TITLES: Record<SettingsSection, string> = {
+  machines: 'Einstellungen · Maschine',
+  commands: 'Einstellungen · Maschine',
+  events: 'Einstellungen · Maschine',
+  users: 'Einstellungen · Maschine',
+  allgemein: 'Einstellungen · Allgemein',
+  system: 'Einstellungen · System',
+  speicher: 'Einstellungen · Speicher',
+  log: 'Einstellungen · Protokoll',
+};
+
+export function isRecordSection(s: SettingsSection): s is SettingsRecordTab {
+  return s === 'machines' || s === 'commands' || s === 'events' || s === 'users';
+}
 
 export interface SettingsViewHandle {
   navUp: () => void;
@@ -31,7 +51,12 @@ export interface SettingsViewHandle {
 interface Props {
   api: CncApi;
   controllerType: string;
+  client: CncjsClient;
+  connection: 'connecting' | 'open' | 'closed' | 'error';
+  connectionError?: string;
+  baud: number;
   onMessage: (msg: string) => void;
+  onSectionChange?: (section: SettingsSection) => void;
   logs: string[];
   alarms: string[];
   onClearAlarms: () => void;
@@ -47,7 +72,7 @@ interface RecsState {
 const empty = (): RecsState => ({ machines: [], commands: [], events: [], users: [] });
 
 const SettingsView = forwardRef<SettingsViewHandle, Props>(function SettingsView(
-  { api, controllerType, onMessage, logs, alarms, onClearAlarms },
+  { api, controllerType, client, connection, connectionError, baud, onMessage, onSectionChange, logs, alarms, onClearAlarms },
   ref,
 ) {
   const [section, setSection] = useState<SettingsSection>('machines');
@@ -56,8 +81,13 @@ const SettingsView = forwardRef<SettingsViewHandle, Props>(function SettingsView
   const [edit, setEdit] = useState<null | { id?: string; [k: string]: unknown }>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  // Onscreen-Nummernpad (Einstellung im Info-Tab)
-  const [numpadEnabled, setNumpadEnabled] = useState<boolean>(() => loadNumPad().enabled);
+
+  // Ansichten melden ihre Umschaltung nach außen (App aktiviert/deaktiviert
+  // die passenden Softkey-Reihen je Untermenü).
+  useEffect(() => {
+    onSectionChange?.(section);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section]);
 
   useEffect(() => {
     let cancel = false;
@@ -86,16 +116,15 @@ const SettingsView = forwardRef<SettingsViewHandle, Props>(function SettingsView
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section]);
 
-  const count = section === 'machines' ? recs.machines.length
+  const count = isRecordSection(section) ? (section === 'machines' ? recs.machines.length
     : section === 'commands' ? recs.commands.length
       : section === 'events' ? recs.events.length
-        : section === 'log' ? 0
-          : recs.users.length;
+        : recs.users.length) : 0;
 
   // Beim Cursor-Wechsel (oder nach Laden): Formular mit der gewählten Zeile füllen.
   useEffect(() => {
     const s = section;
-    if (s === 'info' || s === 'log') { setEdit(null); return; }
+    if (!isRecordSection(s)) { setEdit(null); return; }
     let rec: { id?: string; name?: string; [k: string]: unknown } | null = null;
     if (count > 0) {
       const i = Math.max(0, Math.min(cursor, count - 1));
@@ -222,40 +251,29 @@ const SettingsView = forwardRef<SettingsViewHandle, Props>(function SettingsView
   return (
     <section className="panel settings-view">
       <div className="panel-head blue">
-        <span>Einstellungen</span>
-        <div className="set-tabs">
-          {SETTINGS_SECTIONS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              className={tab.id === section ? 'btn set-tab selected' : 'btn set-tab'}
-              onClick={() => { setSection(tab.id); }}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <span>{SETTINGS_TITLES[section] ?? 'Einstellungen'}</span>
+        {isRecordSection(section) && (
+          <div className="set-tabs">
+            {SETTINGS_SECTIONS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                className={tab.id === section ? 'btn set-tab selected' : 'btn set-tab'}
+                onClick={() => { setSection(tab.id); }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="panel-body set-body">
-        {section === 'info' ? (
-          <div className="set-info">
-            <div className="set-row"><span>Server</span><span>{api ? 'CNCjs' : '—'}</span></div>
-            <div className="set-row"><span>Controller</span><span>{controllerType}</span></div>
-            <label className="set-check">
-              <input
-                type="checkbox"
-                checked={numpadEnabled}
-                onChange={(e) => { setNumpadEnabled(e.target.checked); saveNumPad({ enabled: e.target.checked }); }}
-              />
-              <span>Onscreen-Nummernpad bei Zahleneingaben</span>
-            </label>
-            <div className="hint">
-              Nummernpad: erscheint bei Zahleneingaben (Position überschreiben, CAM-Parameter,
-              Antasten) und lässt sich hier deaktivieren, falls bevorzugt direkt getippt wird.
-              Abschnitt wählen – Änderungen werden direkt im CNCjs-Grundprogramm gespeichert.
-              (Maschinen-Profile, Kommandos, Ereignisse, Benutzer)
-            </div>
-          </div>
+        {section === 'allgemein' ? (
+          <GeneralPanel />
+        ) : section === 'system' ? (
+          <SystemPanel client={client} connection={connection} connectionError={connectionError} baudrate={baud} controllerType={controllerType} />
+        ) : section === 'speicher' ? (
+          <StoragePanel />
         ) : section === 'log' ? (
           <div className="set-log">
             <LogPanel lines={logs} alarms={alarms} onClearAlarms={onClearAlarms} />

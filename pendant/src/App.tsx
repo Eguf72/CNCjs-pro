@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { loadConfig, type CncjsConfig } from './lib/config';
 import { useGrbl } from './store/useGrbl';
-import { BOTTOM_SOFTKEYS, CAM_BOTTOM_SOFTKEYS, camRightSoftkeys, RIGHT_SOFTKEYS, TOOL_BOTTOM_SOFTKEYS, TOOL_EDIT_BOTTOM_SOFTKEYS, TOOL_RIGHT_SOFTKEYS, type SoftkeyAction } from './lib/softkeys';
+import { BOTTOM_SOFTKEYS, CAM_BOTTOM_SOFTKEYS, camRightSoftkeys, RIGHT_SOFTKEYS, SETTINGS_BOTTOM_SOFTKEYS, SETTINGS_PAGE_BOTTOM_SOFTKEYS, SETTINGS_RIGHT_SOFTKEYS, TOOL_BOTTOM_SOFTKEYS, TOOL_EDIT_BOTTOM_SOFTKEYS, TOOL_RIGHT_SOFTKEYS, type SoftkeyAction } from './lib/softkeys';
+import { isRecordSection, type SettingsSection } from './components/SettingsView';
+import { applyTheme, loadTheme } from './lib/prefs';
+import { setHelperSecret } from './lib/helper';
 import { DEFAULT_TOOLS, TOOL_TYPES, EDIT_COLS, applyCell, readCell, type ToolDef } from './lib/tools';
 import { isControllerBusy } from './lib/types';
 import Header from './components/Header';
@@ -19,7 +22,6 @@ import OverridePanel from './components/OverridePanel';
 import CounterPanel from './components/CounterPanel';
 import ProgramEditor, { type ProgramEditorHandle } from './components/ProgramEditor';
 import SettingsView, { type SettingsViewHandle } from './components/SettingsView';
-import { SETTINGS_BOTTOM_SOFTKEYS } from './lib/softkeys';
 import { CncApi } from './lib/cncjs-api';
 import { type CycleType } from './lib/cam';
 import ProbeWindow from './components/ProbeWindow';
@@ -92,6 +94,10 @@ function Kiosk({ config }: { config: CncjsConfig }) {
   const [camCat, setCamCat] = useState<string | null>(null);
   // Einstellungs-Seite (Vollbild): Ref für Softkey-Steuerung (Zeile/Neu/...).
   const settingsRef = useRef<SettingsViewHandle>(null);
+  // Aktiver Einstellungs-Abschnitt (meldet sich über onSectionChange): steuert
+  // die untere Softkey-Reihe (Listen-Bearbeitung vs. einfache Untermenü-Seite)
+  // und die aktive Markierung der rechten Untermenü-Taste.
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('machines');
   // CNCjs REST-API (Maschinen, Kommandos, Ereignisse, Benutzer).
   const apiRef = useRef<CncApi | null>(new CncApi({
     host: config.host,
@@ -181,6 +187,14 @@ function Kiosk({ config }: { config: CncjsConfig }) {
       .filter((l) => l && !l.startsWith('(') && !l.startsWith(';'));
     for (const cmd of lines) client.sendMdi(cmd);
   };
+
+  // ---- Theme + Helper-Secret beim Start -------------------------------
+  // Gespeichertes Theme (dunkel/hell) anwenden; den CNCjs-Pro-Secret für
+  // mutierende System-Helper-Aufrufe vormerken.
+  useEffect(() => {
+    applyTheme(loadTheme());
+    setHelperSecret(config.secret);
+  }, [config.secret]);
 
   // ---- Werkzeugliste: Navigation + Inline-Bearbeitung ------------------
   // Der Cursor {row, col} läuft über EDIT_COLS (T | Typ | Name | L | Ø | R |
@@ -285,7 +299,7 @@ function Kiosk({ config }: { config: CncjsConfig }) {
     return () => window.removeEventListener('keydown', wrap);
   }, [view]);
 
-  const onSoftkey = (action: SoftkeyAction, cycle?: CycleType, category?: string, machining?: 'rough' | 'finish') => {
+  const onSoftkey = (action: SoftkeyAction, cycle?: CycleType, category?: string, machining?: 'rough' | 'finish', section?: string) => {
     // Aus dem CAM-Editor heraus: jede andere Taste zurück zum Hauptbild –
     // außer den CAM-eigenen Aktionen (Menü-/Zyklus-/Bestätigungs-Buttons).
     if (
@@ -354,6 +368,15 @@ function Kiosk({ config }: { config: CncjsConfig }) {
         setDraft('');
         setView('settings');
         setTimeout(() => settingsRef.current?.show('log'), 0);
+        break;
+      }
+      // Einstellungs-Untermenü über die rechte Softkey-Spalte.
+      case 'setOpen': {
+        setEditCell(null);
+        setPicker(null);
+        setDraft('');
+        setView('settings');
+        if (section) setTimeout(() => { settingsRef.current?.show(section as SettingsSection); }, 0);
         break;
       }
       case 'setCancel':
@@ -663,7 +686,20 @@ function Kiosk({ config }: { config: CncjsConfig }) {
           ) : view === 'settings' ? (
             // Vollbild-Einstellungsseite mit den CNCjs-Grundprogramm-Einstellungen.
             <>
-              <SettingsView ref={settingsRef} api={apiRef.current!} controllerType={config.controllerType} onMessage={(m) => { /* Meldungen zeigt die Ansicht selbst */ console.debug('[settings]', m); }} logs={consoleLines} alarms={alarms} onClearAlarms={() => grbl.clearAlarms?.()} />
+              <SettingsView
+                ref={settingsRef}
+                api={apiRef.current!}
+                controllerType={config.controllerType}
+                client={client}
+                connection={grbl.connection}
+                connectionError={grbl.connectionError}
+                baud={config.baudrate}
+                onMessage={(m) => { /* Meldungen zeigt die Ansicht selbst */ console.debug('[settings]', m); }}
+                onSectionChange={setSettingsSection}
+                logs={consoleLines}
+                alarms={alarms}
+                onClearAlarms={() => grbl.clearAlarms?.()}
+              />
             </>
           ) : (
             <ProgramEditor ref={camRef} tools={tools} onLoadGCode={grbl.loadGCodeText} onDraftOpen={setCamDraftOpen} onEditOpen={setCamEditOpen} />
@@ -675,7 +711,9 @@ function Kiosk({ config }: { config: CncjsConfig }) {
             ? TOOL_RIGHT_SOFTKEYS
             : view === 'editor'
               ? camRightSoftkeys(camCat, camDraftOpen, camEditOpen)
-              : RIGHT_SOFTKEYS).map((k) => (
+              : view === 'settings'
+                ? SETTINGS_RIGHT_SOFTKEYS
+                : RIGHT_SOFTKEYS).map((k) => (
             <Softkey
               key={k.id}
               label={k.label}
@@ -700,7 +738,9 @@ function Kiosk({ config }: { config: CncjsConfig }) {
                       ? view === 'tools'
                       : k.action === 'camAccept' || k.action === 'camCancel'
                         ? camDraftOpen || camEditOpen
-                        : panel === k.action
+                        : k.action === 'setOpen'
+                          ? (k.section === settingsSection)
+                          : panel === k.action
               }
               disabled={
                 k.action === 'mdi' && busy
@@ -709,7 +749,7 @@ function Kiosk({ config }: { config: CncjsConfig }) {
                     ? (busy || editing || tools[cell.row]?.no == null)
                     : false
               }
-              onClick={() => { if (k.action) onSoftkey(k.action, k.cycle, k.category, k.machining); }}
+              onClick={() => { if (k.action) onSoftkey(k.action, k.cycle, k.category, k.machining, k.section); }}
             />
           ))}
         </div>
@@ -720,7 +760,7 @@ function Kiosk({ config }: { config: CncjsConfig }) {
             : view === 'editor'
               ? CAM_BOTTOM_SOFTKEYS
               : view === 'settings'
-                ? SETTINGS_BOTTOM_SOFTKEYS
+                ? (isRecordSection(settingsSection) ? SETTINGS_BOTTOM_SOFTKEYS : SETTINGS_PAGE_BOTTOM_SOFTKEYS)
                 : BOTTOM_SOFTKEYS).map((k) => (
             <Softkey
               key={k.id}
